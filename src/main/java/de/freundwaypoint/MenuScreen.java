@@ -32,8 +32,8 @@ final class MenuScreen extends Screen {
         });
         addDrawableChild(command);
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Standort per Nachricht: "
-                + (FreundWaypoint.sharing ? "§aAN" : "§cAUS")), b -> {
+        addDrawableChild(ButtonWidget.builder(Text.literal("Mich zeigen, wenn weit weg: "
+                + (FreundWaypoint.config.sharing ? "§aAN" : "§cAUS")), b -> {
             if (FreundWaypoint.config.friend.isBlank()) return;
             close();
             FreundWaypoint.toggle(client);

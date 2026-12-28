@@ -12,6 +12,7 @@ public final class Config {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     public String friend = "";
+    public boolean sharing = false;    // eigene Position automatisch schicken, Taste 0
     public String command = "msg %s";   // %s = Name des Freundes, dahinter kommt der Text
 
     private static Path file() {

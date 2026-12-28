@@ -30,21 +30,25 @@ public class WaypointTest implements FabricClientGameTest {
             check(context.computeOnClient(c -> c.currentScreen != null) && sent.isEmpty(), "0 ohne Namen oeffnet Menue");
             context.takeScreenshot("menu");
             String me = context.computeOnClient(c -> { c.currentScreen.close(); FreundWaypoint.config.friend = c.getSession().getUsername(); return FreundWaypoint.config.friend; });
+            context.waitTicks(150);
+            check(sent.isEmpty(), "aus: nichts gesendet");
             context.getInput().pressKey(48);
             context.waitTicks(20);
-            check(sent.size() == 1 && sent.get(0).equals("msg " + me + " [WP] " + me + " 0 0 0 minecraft:overworld"), "0 sendet sofort " + sent);
+            check(sent.size() == 1 && sent.get(0).equals("msg " + me + " [WP] " + me + " 0 0 0 minecraft:overworld"), "0 an: sendet " + sent);
             check(context.computeOnClient(c -> FreundWaypoint.received == null), "eigenes Echo ignoriert");
             context.takeScreenshot("chat_leer");
             context.waitTicks(230);
-            check(sent.size() == 1, "gleiche Stelle: nicht nochmal");
-            for (int i = 1; i <= 6; i++) { server.runCommand("tp @a " + i * 30 + " 0 0 0 0"); context.waitTicks(50); }
-            check(sent.size() == 1, "in Bewegung: nichts gesendet");
-            context.waitTicks(170);
-            check(sent.size() == 2 && sent.get(1).endsWith(" 180 0 0 minecraft:overworld"), "nach 10 s neuer Waypoint " + sent);
+            check(sent.size() == 1, "ohne Bewegung: nicht nochmal");
+            for (int i = 1; i <= 10; i++) { server.runCommand("tp @a " + i * 60 + " 0 0 0 0"); context.waitTicks(40); }
+            check(sent.size() >= 4 && sent.size() <= 6, "in Bewegung alle 5 s: " + sent.size() + " in 20 s");
+            context.runOnClient(c -> FreundWaypoint.config.friend = "Offline1");
+            int before = sent.size();
+            for (int i = 1; i <= 6; i++) { server.runCommand("tp @a " + i * 60 + " 0 0 0 0"); context.waitTicks(50); }
+            check(sent.size() == before, "Freund offline: kein Spam");
             context.getInput().pressKey(48);
+            check(context.computeOnClient(c -> !de.freundwaypoint.Config.load().sharing), "Einstellung gespeichert");
             server.runCommand("tp @a 0 0 0 0 0");
-            context.waitTicks(230);
-            check(sent.size() == 2, "aus: nichts gesendet");
+            context.waitTicks(20);
 
             context.runOnClient(c -> FreundWaypoint.config.friend = "Kumpel1");
             server.runCommand("fill -4 -2 14 1 3 14 minecraft:stone");
@@ -81,6 +85,8 @@ public class WaypointTest implements FabricClientGameTest {
             context.takeScreenshot("vorne");
             server.runCommand("tp @a 0 40 0 -60 30"); context.waitTicks(20); context.takeScreenshot("von_oben");
             server.runCommand("tp @a 0 0 0 180 0"); context.waitTicks(20); context.takeScreenshot("hinten");
+            server.runCommand("tellraw @a \"[WP] Kumpel1 200 150 500 minecraft:overworld\"");
+            server.runCommand("tp @a 0 0 0 -20 -10"); context.waitTicks(50); context.takeScreenshot("m550");
             server.runCommand("msg @a [WP] Kumpel1 -3000 90 4000 minecraft:overworld");
             server.runCommand("tp @a 0 0 0 40 0"); context.waitTicks(20);
             check(context.computeOnClient(c -> FreundWaypoint.received.x() == -3000), "neuer ersetzt alten, per /msg");

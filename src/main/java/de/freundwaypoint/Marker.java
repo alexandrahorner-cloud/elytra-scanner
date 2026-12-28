@@ -60,7 +60,8 @@ final class Marker {
         }
         int x = (int) Math.round(width / 2.0 + dx), y = (int) Math.round(height / 2.0 + dy);
 
-        int color = friend != null ? LIVE : OLD;
+        long age = (System.currentTimeMillis() - FreundWaypoint.receivedAt) / 1000;
+        int color = age < 40 ? LIVE : OLD;
         for (int i = 0; i <= 5; i++) { // Raute
             context.fill(x - i, y - 6 + i, x + i + 1, y - 5 + i, 0xFF000000);
             context.fill(x - i, y + 5 - i, x + i + 1, y + 6 - i, 0xFF000000);
@@ -70,7 +71,7 @@ final class Marker {
             context.fill(x - i, y + 3 - i, x + i + 1, y + 4 - i, color);
         }
         int distance = (int) Math.round(Math.sqrt(client.player.squaredDistanceTo(w.x() + 0.5, w.y(), w.z() + 0.5)));
-        label(context, client, w.name() + " - " + distance + " m" + (friend != null ? "" : " (zuletzt)"), x, y > 24 ? y - 17 : y + 9);
+        label(context, client, w.name() + " - " + distance + " m" + (friend != null ? "" : " (vor " + age + " s)"), x, y > 24 ? y - 17 : y + 9);
     }
 
     private static void label(DrawContext context, MinecraftClient client, String text, int x, int y) {
