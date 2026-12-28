@@ -25,6 +25,8 @@ public final class ElytraScannerClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         config = Config.load();
+        Leave.hunt = config.rtpMode;
+        Leave.target = config.rtpTarget == null ? "" : config.rtpTarget;
         scanner = new Scanner(config);
         QueuePages.register();
 

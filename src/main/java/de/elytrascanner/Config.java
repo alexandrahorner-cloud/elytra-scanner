@@ -27,6 +27,8 @@ public final class Config {
     // Einstellungen aus dem Menü (Taste U)
     public Map<String, Integer> wanted = new LinkedHashMap<>(Map.of("minecraft:elytra", 1)); // Item -> Mindestanzahl
     public boolean queueTwice = false;               // /rtpqueue zweimal senden
+    public boolean rtpMode = false;                  // true: antreten, false: nur scannen
+    public String rtpTarget = "";                    // nur gegen diesen Spieler, leer = jeder mit den Items
     public boolean viewEnabled = false;
     public int viewBlocks = 1000;                    // klare Sicht nach oben/unten, 100 bis 1000
     public int viewChunks = 32;                      // 10 bis 100

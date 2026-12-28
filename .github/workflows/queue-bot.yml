@@ -18,7 +18,7 @@ jobs:
           for m in mit; do
             A=""; [ $m = mit ] && A="-Psodium=$V -Pfabric_version=$F"
             rm -rf build/run
-            timeout 500 xvfb-run -a sh gradlew runClientGameTest $A --stacktrace > /tmp/out/$m.log 2>&1; echo "$m exit $?" >> /tmp/out/info.txt
+            timeout 900 xvfb-run -a sh gradlew runClientGameTest $A --stacktrace > /tmp/out/$m.log 2>&1; echo "$m exit $?" >> /tmp/out/info.txt
             mkdir -p /tmp/out/$m; find . -name '*.png' -path '*screenshots*' -exec cp {} /tmp/out/$m/ \;
           done
           sh gradlew build > /tmp/out/build.log 2>&1; echo "build exit $?" >> /tmp/out/info.txt

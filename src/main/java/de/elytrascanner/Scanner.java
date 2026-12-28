@@ -24,6 +24,12 @@ import java.util.regex.Pattern;
 final class Scanner {
     private enum State { IDLE, SEND_QUEUE, WAIT_NAME, SEND_INVSEE, WAIT_INVENTORY }
 
+    // Antwort auf /rtpqueue, wenn man dadurch aus der Queue geflogen statt beigetreten ist
+    private static final Pattern LEFT_QUEUE = Pattern.compile("(queue|warteschlange|suche).*(verlassen|abgebrochen|entfernt|beendet|left)");
+    private static final int RETRY_TICKS = 1800;    // RTP-Modus: so lange auf einen Gegner warten, dann neu anstellen
+    private static final int REPLY_TICKS = 60;      // so lange gilt eine Meldung als Antwort auf /rtpqueue
+    private static final int SHOT_TICKS = 25;       // höchstens so lange auf das Discord-Bild warten
+
     private static final Pattern NAME_TOKEN =
             Pattern.compile("(?<![A-Za-z0-9_])\\.?[A-Za-z0-9_]{3,16}(?![A-Za-z0-9_])");
 
@@ -41,7 +47,8 @@ final class Scanner {
     private int settled;
     private int failures;
     private boolean choiceClicked;
-    private boolean secondQueue;
+    private int rejoins;
+    private int shotWait;
 
     Scanner(Config config) {
         this.config = config;
@@ -56,24 +63,26 @@ final class Scanner {
 
     void start(MinecraftClient client) {
         if (!isRunning() && client.player != null) {
-            if (config.wanted.isEmpty()) {
+            if (Leave.hunt && Leave.target.isEmpty() && config.wanted.isEmpty()) {
                 info(client, "Wähle zuerst mindestens ein Item");
                 return;
             }
             failures = 0;
-            secondQueue = false;
+            rejoins = 0;
             setState(State.SEND_QUEUE);
-            info(client, "Gestartet");
+            info(client, Leave.hunt ? "RTP gestartet, ich suche bis ein Gegner passt" : "Gestartet");
         }
     }
 
     void stop(MinecraftClient client, String reason) {
+        Leave.cancel(client);
         matchedAt = -1000;
         reset();
         info(client, reason);
     }
 
     void reset() {
+        Leave.reset();
         state = State.IDLE;
         target = null;
     }
@@ -84,11 +93,7 @@ final class Scanner {
 
         switch (state) {
             case SEND_QUEUE -> {
-                if (send(client, config.queueCommand)) {
-                    if (secondQueue) { // erstes von zwei /rtpqueue
-                        secondQueue = false;
-                        break;
-                    }
+                if (send(client, config.queueCommand, false)) {
                     if (client.currentScreen instanceof HandledScreen<?>) client.player.closeHandledScreen();
                     choiceClicked = false;
                     settled = 0;
@@ -98,13 +103,19 @@ final class Scanner {
             case WAIT_NAME -> {
                 if (!choiceClicked) clickChoice(client);
                 // Nicht erneut senden: manche Queues werden dadurch wieder verlassen
-                if (waited() > config.nameTimeoutTicks) stop(client, "Kein Name erkannt, gestoppt");
+                if (Leave.hunt) {
+                    if (waited() > RETRY_TICKS) setState(State.SEND_QUEUE); // nie aufgeben
+                } else if (waited() > config.nameTimeoutTicks) {
+                    stop(client, "Kein Name erkannt, gestoppt");
+                }
             }
             case SEND_INVSEE -> {
                 // Auswahlfenster schliessen, damit es nicht als Invsee gilt
                 if (client.currentScreen instanceof HandledScreen<?>) client.player.closeHandledScreen();
-                if (send(client, String.format(config.invseeCommand, target))) {
+                // im RTP-Modus zählt jede Sekunde bis zum Teleport, deshalb ohne Pause
+                if (send(client, String.format(config.invseeCommand, target), Leave.hunt)) {
                     settled = 0;
+                    shotWait = 0;
                     setState(State.WAIT_INVENTORY);
                 }
             }
@@ -161,16 +172,28 @@ final class Scanner {
             if (isRunning() || ticks - matchedAt < 200) {
                 MinecraftClient mc = MinecraftClient.getInstance();
                 matchedAt = -1000;
-                if (mc.player != null) next(mc);
+                if (mc.player != null) {
+                    Leave.reset();
+                    next(mc);
+                }
             }
             return;
         }
         if (state != State.WAIT_NAME) return;
 
+        // /rtpqueue schaltet um: kam statt "beigetreten" ein "verlassen", gleich noch einmal senden
+        if (Leave.hunt && waited() <= REPLY_TICKS && rejoins < 3 && LEFT_QUEUE.matcher(plain(message)).find()) {
+            rejoins++;
+            setState(State.SEND_QUEUE);
+            return;
+        }
+
         String name = findName(MinecraftClient.getInstance(), message);
         if (name != null) {
             target = name;
+            rejoins = 0;
             setState(State.SEND_INVSEE);
+            Leave.now(target);
         }
     }
 
@@ -209,25 +232,46 @@ final class Scanner {
             // revision > 0: Der Server hat den Inhalt geschickt
             if (handler.getRevision() > 0 && ++settled > config.settleTicks) {
                 failures = 0;
-                if (hasItems(client, handler)) {
-                    client.player.playSound(SoundEvents.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
-                    client.player.closeHandledScreen(); // damit du sofort kämpfen kannst
-                    matchedAt = ticks;
-                    stop(client, target + " hat alle Items - du bist dran");
-                } else {
-                    next(client);
+                if (!Shots.ready(client, target) && (!Leave.hunt || ++shotWait < SHOT_TICKS)) return;
+                boolean items = hasItems(client, handler);
+                if (Leave.hunt) {
+                    if (Leave.locked || Leave.pending && items) {
+                        accept(client);
+                    } else {
+                        Leave.cancel(client);
+                        next(client);
+                    }
+                    return;
                 }
+                if (items) {
+                    client.player.playSound(SoundEvents.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
+                    matchedAt = ticks;
+                }
+                next(client);
                 return;
             }
         }
 
         if (waited() > config.inventoryTimeoutTicks) {
-            if (++failures >= 3) {
-                stop(client, "Invsee 3x fehlgeschlagen, gestoppt");
+            if (Leave.locked) { // den gesuchten Spieler nicht verpassen, auch ohne Inventar
+                accept(client);
+            } else if (++failures >= (Leave.hunt ? 10 : 3)) {
+                stop(client, "Invsee " + failures + "x fehlgeschlagen, gestoppt");
             } else {
+                Leave.cancel(client);
                 next(client);
             }
         }
+    }
+
+    /** Passender Gegner: im Match bleiben, der Server teleportiert gleich. */
+    private void accept(MinecraftClient client) {
+        String name = target;
+        Leave.reset(); // damit stop() nicht wieder rausgeht
+        if (client.currentScreen instanceof HandledScreen<?>) client.player.closeHandledScreen();
+        client.player.playSound(SoundEvents.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
+        stop(client, name + " passt - du bist dran!");
+        matchedAt = ticks; // platzt das Match noch, sucht der Bot von selbst weiter
     }
 
     private boolean hasItems(MinecraftClient client, ScreenHandler handler) {
@@ -243,15 +287,18 @@ final class Scanner {
     }
 
     private void next(MinecraftClient client) {
+        Pace.pause();
         if (client.currentScreen instanceof HandledScreen<?>) client.player.closeHandledScreen();
         target = null;
-        secondQueue = config.queueTwice;
+        rejoins = 0;
         setState(State.SEND_QUEUE);
     }
 
-    private boolean send(MinecraftClient client, String command) {
+    private boolean send(MinecraftClient client, String command, boolean urgent) {
+        if (!urgent && Pace.waiting()) return false;
         if (ticks - lastCommand < config.minCommandDelayTicks) return false; // Spam-Schutz
         client.player.networkHandler.sendChatCommand(command);
+        Pace.sent();
         lastCommand = ticks;
         return true;
     }

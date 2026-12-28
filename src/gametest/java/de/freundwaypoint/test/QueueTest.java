@@ -109,15 +109,66 @@ public class QueueTest implements FabricClientGameTest {
             context.waitTicks(5);
             check(context.computeOnClient(c -> c.currentScreen instanceof MenuScreen), "ß oeffnet dasselbe Fenster");
             click(context, "nav-bot");
+            context.runOnClient(c -> { ElytraScannerClient.config.wanted.clear(); ElytraScannerClient.config.wanted.put("minecraft:elytra", 1); ElytraScannerClient.config.wanted.put("minecraft:totem_of_undying", 2); });
+            for (int i = 0; i < 8; i++) { click(context, "field-target"); context.getInput().pressKey(259); }
+            context.takeScreenshot("bot_rtp");
+            List<String> names = List.of("Nix_1", "NurEly", "WenigTotem", "Passt_1", "Nix_1");
+            FakeQueue.reset(names);
             click(context, "start");
-            context.waitTicks(30);
-            check(context.computeOnClient(c -> c.currentScreen == null) && sent.contains("rtpqueue"), "Bot startet " + sent);
+            for (int i = 0; i < 120 && FakeQueue.fight == null; i++) context.waitTicks(20);
+            check("Passt_1".equals(FakeQueue.fight), "RTP: tritt gegen den mit den Items an " + FakeQueue.log);
+            int size = FakeQueue.log.size();
+            context.waitTicks(200);
+            check(FakeQueue.log.size() == size && context.computeOnClient(c -> c.currentScreen == null), "RTP: danach ist der Bot aus");
+
+            // Server, bei dem man nach dem Fund nicht mehr ansteht: /rtpqueue wirkt dann andersherum
+            FakeQueue.outAfterMatch = true;
+            FakeQueue.reset(names);
+            FakeQueue.findTicks = 40;
+            start(context);
+            for (int i = 0; i < 160 && FakeQueue.fight == null; i++) context.waitTicks(20);
+            check("Passt_1".equals(FakeQueue.fight), "RTP: klappt auch, wenn /rtpqueue andersherum wirkt " + FakeQueue.log);
+            FakeQueue.outAfterMatch = false;
+
+            // lange kein Gegner: nicht aufgeben
+            FakeQueue.reset(names.subList(3, 4));
+            FakeQueue.findTicks = 900;
+            start(context);
+            for (int i = 0; i < 80 && FakeQueue.fight == null; i++) context.waitTicks(20);
+            check("Passt_1".equals(FakeQueue.fight), "RTP: wartet auch laenger als 30 s " + FakeQueue.log);
+
+            // nur gegen einen bestimmten Spieler
+            FakeQueue.findTicks = 5;
+            FakeQueue.reset(List.of("Passt_1", "Nix_1", "NurEly"));
             context.getInput().pressKey(85);
             context.waitTicks(5);
-            check(context.computeOnClient(c -> c.currentScreen == null), "U stoppt den Bot");
+            click(context, "field-target");
+            context.getInput().typeChars("nix_1");
+            click(context, "start");
+            for (int i = 0; i < 80 && FakeQueue.fight == null; i++) context.waitTicks(20);
+            check("Nix_1".equals(FakeQueue.fight), "RTP: nur gegen einen Spieler " + FakeQueue.log);
+
+            // Nur scannen: geht nie in den Kampf
+            FakeQueue.reset(List.of("Passt_1", "NurEly"));
             context.getInput().pressKey(85);
             context.waitTicks(5);
-            check(context.computeOnClient(c -> c.currentScreen instanceof MenuScreen), "U oeffnet das Menue wieder");
+            click(context, "mode0");
+            click(context, "start");
+            context.waitTicks(400);
+            check(FakeQueue.fight == null && FakeQueue.log.contains("invsee NurEly"), "Nur scannen: kein Kampf " + FakeQueue.log);
+            context.getInput().pressKey(85);
+            context.waitTicks(5);
+            context.runOnClient(c -> { if (c.currentScreen != null) c.setScreen(null); });
+            context.waitTicks(100);
+            context.getInput().pressKey(85);
+            context.waitTicks(5);
+            check(context.computeOnClient(c -> c.currentScreen instanceof MenuScreen), "U stoppt und oeffnet das Menue");
         }
+    }
+
+    private static void start(ClientGameTestContext context) {
+        context.getInput().pressKey(85);
+        context.waitTicks(5);
+        click(context, "start");
     }
 }

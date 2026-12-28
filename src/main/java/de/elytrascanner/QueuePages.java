@@ -74,16 +74,16 @@ final class QueuePages {
                 loaded = true;
             }
             ui.header(c, x, inner, "Bot");
-            Ui.text(c, "Sucht Gegner und schaut in ihr Inventar.", x, y0 + 36, Ui.Face.SMALL, Ui.GRAY);
+            Ui.text(c, Leave.hunt ? "Sucht, bis ein Gegner passt, und tritt dann gegen ihn an." : "Schaut nur in die Inventare und sucht weiter.", x, y0 + 36, Ui.Face.SMALL, Ui.GRAY);
 
             double y = y0 + 48;
             Ui.round(c, x, y, inner, ROW * 2 + 2, 8, MenuScreen.CARD);
             Ui.text(c, "Modus", x + 10, y + ROW / 2, Ui.Face.BODY, Ui.TEXT);
-            ui.segments(c, "mode", x + inner - 156, y + 2.5, 153, new String[]{"Nur scannen", "Duell"},
+            ui.segments(c, "mode", x + inner - 156, y + 2.5, 153, new String[]{"Nur scannen", "RTP"},
                     Leave.hunt ? 1 : 0, i -> Leave.hunt = i == 1);
             Ui.line(c, x + 10, y + ROW, inner - 10);
-            Ui.text(c, "Duellziel", x + 10, y + ROW * 1.5 + 1, Ui.Face.BODY, Leave.hunt ? Ui.TEXT : Ui.GRAY);
-            ui.field(c, "target", x + inner - 156, y + ROW + 3, 153, Leave.target, "jeder mit Elytra", "[.a-zA-Z0-9_]", 17, v -> {
+            Ui.text(c, "Nur gegen", x + 10, y + ROW * 1.5 + 1, Ui.Face.BODY, Leave.hunt ? Ui.TEXT : Ui.GRAY);
+            ui.field(c, "target", x + inner - 156, y + ROW + 3, 153, Leave.target, "jeder mit den Items", "[.a-zA-Z0-9_]", 17, v -> {
                 if (v.matches("[.]?[a-zA-Z0-9_]{0,16}")) Leave.target = v;
             }, () -> { });
 
@@ -100,11 +100,23 @@ final class QueuePages {
                 ui.close();
                 ElytraScannerClient.scanner.start(client);
             });
+            if (Leave.hunt) {
+                StringBuilder names = new StringBuilder();
+                for (Map.Entry<String, Integer> e : ElytraScannerClient.config.wanted.entrySet()) {
+                    if (!names.isEmpty()) names.append(", ");
+                    names.append(e.getValue()).append("x ").append(Wanted.stack(e.getKey()).getName().getString());
+                }
+                String need = !Leave.target.isEmpty() ? "Gesucht: " + Leave.target
+                        : names.isEmpty() ? "Wähle links bei Items aus, was der Gegner haben muss." : "Muss haben: " + names;
+                Ui.text(c, MenuScreen.fit(need, inner - 6, Ui.Face.SMALL), x + 3, y + ROW + 11, Ui.Face.SMALL, Ui.GRAY);
+            }
             Ui.centered(c, "Mit U stoppst du ihn wieder.", x + inner / 2, y0 + h - 50, Ui.Face.SMALL, Ui.GRAY);
         }
 
         @Override
         public void closed() {
+            ElytraScannerClient.config.rtpMode = Leave.hunt;
+            ElytraScannerClient.config.rtpTarget = Leave.target;
             ElytraScannerClient.config.save();
         }
     }
