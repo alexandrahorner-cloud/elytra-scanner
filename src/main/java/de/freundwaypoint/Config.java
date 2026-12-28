@@ -6,9 +6,11 @@ import net.fabricmc.loader.api.FabricLoader;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** Liegt unter .minecraft/config/freund-waypoint.json, alles ist im Menü (ß) einstellbar. */
@@ -16,7 +18,7 @@ public final class Config {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     static final int MAX_FRIENDS = 10;
-    static final int MIN_SIZE = 50, MAX_SIZE = 300;
+    static final int MIN_SIZE = 20, MAX_SIZE = 300;
 
     /** Aussehen eines Spielers, Farben als RGB. */
     public static final class Style {
@@ -44,13 +46,12 @@ public final class Config {
     }
 
     private Map<String, Style> styles = new HashMap<>();
-    public int interval = 1;           // Sekunden zwischen zwei Positionen, 1 bis 10
     public int size = 100;             // Größe des Waypoints in Prozent
 
     public List<String> friends = new ArrayList<>();
     private String friend;             // aus Version 1.0 bis 1.2, wird übernommen
-    public boolean sharing = false;    // eigene Position automatisch schicken, Taste 0
-    public String command = "msg %s";   // %s = Name des Freundes, dahinter kommt der Text
+    public boolean sharing = false;    // eigene Position schicken, Taste 0
+    public String code = "";           // Freundes-Code, bei allen Freunden gleich
 
     private static Path file() {
         return FabricLoader.getInstance().getConfigDir().resolve("freund-waypoint.json");
@@ -67,12 +68,11 @@ public final class Config {
         if (config.styles == null) config.styles = new HashMap<>();
         config.styles.values().removeIf(style -> style == null);
         config.styles.values().forEach(Style::migrate);
-        config.interval = Math.clamp(config.interval, 1, 10);
         config.size = Math.clamp(config.size, MIN_SIZE, MAX_SIZE);
         List<String> names = config.friends == null ? List.of() : config.friends;
         config.setFriends(String.join(",", names) + "," + (config.friend == null ? "" : config.friend));
         config.friend = null;
-        if (config.command == null || config.command.isBlank()) config.command = "msg %s";
+        if (config.code == null) config.code = "";
         return config;
     }
 
@@ -113,10 +113,20 @@ public final class Config {
         return null;
     }
 
-    String line(String friend, String text) {
-        String c = command.trim();
-        if (c.startsWith("/")) c = c.substring(1).trim();
-        c = c.contains("%s") ? c.replace("%s", friend) : c + " " + friend;
-        return c + " " + text;
+    /** Groß/klein, Leerzeichen und Striche sind egal. Leer, wenn der Code zu kurz ist. */
+    String cleanCode() {
+        String c = code.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
+        return c.length() >= 8 ? c : "";
+    }
+
+    static String newCode() {
+        String letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+        SecureRandom random = new SecureRandom();
+        StringBuilder code = new StringBuilder();
+        for (int i = 0; i < 12; i++) {
+            if (i > 0 && i % 4 == 0) code.append('-');
+            code.append(letters.charAt(random.nextInt(letters.length())));
+        }
+        return code.toString();
     }
 }

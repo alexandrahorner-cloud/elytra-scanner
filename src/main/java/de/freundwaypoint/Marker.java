@@ -74,7 +74,7 @@ final class Marker {
         // Nadel: die Spitze zeigt auf den Kopf
         long age = (System.currentTimeMillis() - seen.time()) / 1000;
         int rgb = FreundWaypoint.config.style(name).waypointColor;
-        boolean old = age >= 40;
+        boolean old = age >= 15;
         int color = 0xFF000000 | (old ? (rgb >> 1) & 0x7F7F7F : rgb); // alte Position: dunkler
         int ring = old ? 0xFFB0B0B0 : 0xFFFFFFFF;
         double r = 8 * size, cy = y - 12 * size;
@@ -83,13 +83,14 @@ final class Marker {
         Ui.dot(context, x, cy, r, ring);
         Ui.dot(context, x, cy, 6.4 * size, color);
         String letter = name.replace(".", "").substring(0, 1).toUpperCase();
-        Ui.text(context, letter, x - Ui.width(letter, Ui.Face.BOLD) * size / 2, cy, Ui.Face.BOLD,
+        if (size >= 0.6) Ui.text(context, letter, x - Ui.width(letter, Ui.Face.BOLD) * size / 2, cy, Ui.Face.BOLD,
                 Ui.bright(color) ? 0xFF1C1C1F : 0xFFFFFFFF, size);
 
         double distance = Math.sqrt(client.player.squaredDistanceTo(friend != null ? friend.getLerpedPos(1.0f) : seen.position()));
-        String info = Math.round(distance) + " m" + (friend != null || age < 10 ? "" : ", vor " + age + " s");
-        double above = cy - r - 11 * size;
-        pill(context, name, info, x, above > 9 * size ? above : y + 11 * size, size);
+        String info = Math.round(distance) + " m" + (friend != null || age < 5 ? "" : ", vor " + age + " s");
+        double label = Math.max(size, 0.55); // Schrift bleibt lesbar, auch wenn die Nadel winzig ist
+        double above = cy - r - 2.5 * size - 8.5 * label;
+        pill(context, name, info, x, above > 9 * label ? above : y + 11 * label, label);
         return true;
     }
 

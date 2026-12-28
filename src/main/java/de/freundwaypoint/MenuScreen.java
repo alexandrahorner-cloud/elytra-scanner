@@ -39,9 +39,10 @@ public final class MenuScreen extends Screen {
     private int selected = FreundWaypoint.config.friends.isEmpty() ? SETTINGS : 0;
     private String picker = "";     // "", "waypoint" oder "glow"
     private boolean spectrum;
-    private String focus = "";      // "", "name" oder "command"
+    private String focus = "";      // "", "name" oder "code"
     private String typedName = "";
     private double scroll;
+    private long copiedUntil;
     private long lastFrame = System.nanoTime();
     private double step;
     private double x0, y0, w, h, mx, my;
@@ -194,23 +195,36 @@ public final class MenuScreen extends Screen {
         Ui.right(c, client.getSession().getUsername(), x + inner - 10, y + ROW / 2, Ui.Face.BODY, Ui.GRAY);
         Ui.line(c, x + 10, y + ROW, inner - 10);
         toggle(c, "share", x, y + ROW, inner, "Mich meinen Freunden zeigen", config.sharing, () -> {
-            if (!config.friends.isEmpty()) FreundWaypoint.toggle(client);
+            if (!config.sharing && config.cleanCode().isEmpty()) focus = "code";
+            else FreundWaypoint.toggle(client);
         });
 
-        y += ROW * 2 + 9;
-        Ui.round(c, x, y, inner, ROW * 2, 8, CARD);
+        y += ROW * 2 + 8;
+        Ui.round(c, x, y, inner, ROW, 8, CARD);
         slider(c, "size", x, y, inner, "Waypoint-Größe", config.size + " %",
                 (config.size - Config.MIN_SIZE) / (double) (Config.MAX_SIZE - Config.MIN_SIZE),
                 v -> config.size = Config.MIN_SIZE + (int) Math.round(v * (Config.MAX_SIZE - Config.MIN_SIZE) / 10) * 10);
-        Ui.line(c, x + 10, y + ROW, inner - 10);
-        slider(c, "interval", x, y + ROW, inner, "Aktualisieren", config.interval + " s", (config.interval - 1) / 9.0,
-                v -> config.interval = 1 + (int) Math.round(v * 9));
 
-        y += ROW * 2 + 9;
-        Ui.round(c, x, y, inner, ROW + 2, 8, CARD);
-        Ui.text(c, "Nachricht-Befehl", x + 10, y + ROW / 2 + 1, Ui.Face.BODY, Ui.TEXT);
-        field(c, "command", x + 100, y + 3, inner - 103, config.command, "msg %s");
-        Ui.text(c, "%s steht für den Namen des Freundes.", x + 10, y + ROW + 10, Ui.Face.SMALL, Ui.GRAY);
+        y += ROW + 8;
+        Ui.round(c, x, y, inner, ROW * 2 + 2, 8, CARD);
+        Ui.text(c, "Freundes-Code", x + 10, y + ROW / 2 + 1, Ui.Face.BODY, Ui.TEXT);
+        field(c, "code", x + 100, y + 3, inner - 103, config.code, "Code eintragen");
+        double by = y + ROW + 2;
+        boolean copy = !config.cleanCode().isEmpty();
+        Ui.line(c, x + 10, by, inner - 10);
+        Ui.centered(c, System.currentTimeMillis() < copiedUntil ? "Kopiert" : copy ? "Code kopieren" : "Neuen Code erstellen",
+                x + inner / 2, by + ROW / 2, Ui.Face.BODY, Ui.BLUE);
+        area("code", x, by, inner, ROW, () -> {
+            if (!copy) config.code = Config.newCode();
+            client.keyboard.setClipboard(config.code);
+            copiedUntil = System.currentTimeMillis() + 1500;
+        });
+
+        boolean online = FreundWaypoint.connected();
+        double ty = y + ROW * 2 + 11;
+        Ui.dot(c, x + 13, ty, 2.5, online ? Ui.GREEN : 0xFF77777C);
+        Ui.text(c, online ? "Verbunden" : copy ? "Verbindet nach dem Schließen" : "Alle Freunde brauchen denselben Code.",
+                x + 20, ty, Ui.Face.SMALL, Ui.GRAY);
     }
 
     private void colorPage(DrawContext c, double x, double inner) {
@@ -424,7 +438,7 @@ public final class MenuScreen extends Screen {
     @Override
     public boolean keyPressed(KeyInput input) {
         if (!focus.isEmpty()) {
-            String value = focus.equals("name") ? typedName : config.command;
+            String value = focus.equals("name") ? typedName : config.code;
             if (input.getKeycode() == KEY_BACKSPACE) {
                 if (!value.isEmpty()) set(value.substring(0, value.length() - 1));
                 return true;
@@ -453,20 +467,19 @@ public final class MenuScreen extends Screen {
         if (ch < 32) return;
         if (focus.equals("name")) {
             if (typedName.length() < 60 && String.valueOf((char) ch).matches("[\\w., ]")) set(typedName + (char) ch);
-        } else if (config.command.length() < 60) {
-            set(config.command + (char) ch);
+        } else if (config.code.length() < 40 && String.valueOf((char) ch).matches("[A-Za-z0-9 -]")) {
+            set(config.code + (char) ch);
         }
     }
 
     private void set(String value) {
         if (focus.equals("name")) typedName = value;
-        else config.command = value;
+        else config.code = value;
     }
 
     @Override
     public void close() {
         addTypedName();
-        if (config.command.isBlank()) config.command = "msg %s";
         config.save();
         super.close();
     }
