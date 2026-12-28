@@ -215,7 +215,7 @@ final class QueuePages {
             ui.field(c, "count", bx + 21, y + 27, 28, String.valueOf(count), "1", "[0-9]", 4,
                     v -> wanted.put(id, v.isEmpty() ? 1 : Math.clamp(Long.parseLong(v), 1, 9999)), () -> { });
             ui.button(c, "more", bx + 52, y + 28.5, 18, 15, "+", 0x33FFFFFF, Ui.TEXT, () -> wanted.put(id, Math.min(9999, count + 1)));
-            ui.button(c, "drop", bx + 74, y + 28.5, 50, 15, "Entfernen", 0x33FF453A, 0xFFFF7A72, () -> wanted.remove(id));
+            ui.button(c, "drop", bx + 74, y + 28.5, 50, 15, "Löschen", 0x33FF453A, 0xFFFF7A72, () -> wanted.remove(id));
         }
 
         @Override
