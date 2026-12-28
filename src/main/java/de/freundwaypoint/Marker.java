@@ -1,5 +1,6 @@
 package de.freundwaypoint;
 
+import de.freundwaypoint.mixin.CameraAccessor;
 import de.freundwaypoint.mixin.GameRendererInvoker;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -30,7 +31,7 @@ final class Marker {
         }
 
         Camera camera = client.gameRenderer.getCamera();
-        Vec3d eye = camera.CAMERA_POS();
+        Vec3d eye = ((CameraAccessor) camera).freundwaypoint$getPos();
         // in Kamera-Koordinaten: x rechts, y oben, -z nach vorne
         Vector3f v = new Vector3f((float) (w.x() + 0.5 - eye.x), (float) (w.y() + 1.0 - eye.y), (float) (w.z() + 0.5 - eye.z));
         v.rotate(new Quaternionf(camera.getRotation()).conjugate());

@@ -1,1 +1,1 @@
-{ "required": true, "package": "de.freundwaypoint.mixin", "compatibilityLevel": "JAVA_21", "client": ["GameRendererInvoker"], "injectors": { "defaultRequire": 1 } }
+{ "required": true, "package": "de.freundwaypoint.mixin", "compatibilityLevel": "JAVA_21", "client": ["CameraAccessor", "GameRendererInvoker"], "injectors": { "defaultRequire": 1 } }
