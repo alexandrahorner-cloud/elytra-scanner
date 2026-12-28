@@ -14,21 +14,12 @@ public class WeitsichtTest implements FabricClientGameTest {
             MixinEnvironment.getCurrentEnvironment().audit();
             world.getServer().runCommand("gamemode spectator @a");
             world.getServer().runCommand("fill -12 250 -12 12 250 12 minecraft:gold_block");
-            for (int distance : new int[]{6, 10}) {
-                context.runOnClient(c -> { c.options.getViewDistance().setValue(distance); c.options.hudHidden = true; });
-                for (boolean on : new boolean[]{false, true}) {
-                    context.runOnClient(c -> { ElytraScannerClient.config.viewChunks = 32; ElytraScannerClient.config.viewEnabled = on; });
-                    String suffix = "_rd" + distance + (on ? "_an" : "_aus");
-                    world.getServer().runCommand("tp @a 40 240 40 0 90");
-                    context.waitTicks(120);
-                    context.takeScreenshot("runter" + suffix);
-                    world.getServer().runCommand("tp @a 40 340 40 0 90");
-                    context.waitTicks(60);
-                    context.takeScreenshot("runter_ueber_welt" + suffix);
-                    world.getServer().runCommand("tp @a 0 -58 0 0 -90");
-                    context.waitTicks(60);
-                    context.takeScreenshot("hoch" + suffix);
-                }
+            for (int clouds : new int[]{128, 2}) for (int chunks : new int[]{32, 70, 100}) {
+                context.runOnClient(c -> { c.options.getViewDistance().setValue(10); c.options.getCloudRenderDistance().setValue(clouds); c.options.hudHidden = true;
+                    ElytraScannerClient.config.viewChunks = chunks; ElytraScannerClient.config.viewEnabled = true; });
+                world.getServer().runCommand("tp @a 0 940 0 0 90");
+                context.waitTicks(120);
+                context.takeScreenshot("w" + clouds + "_c" + chunks);
             }
         }
     }
