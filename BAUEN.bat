@@ -2,6 +2,6 @@
 cd /d "%~dp0"
 call gradlew.bat build
 if errorlevel 1 (echo FEHLER - bitte die Meldung oben kopieren & pause & exit /b 1)
-copy /y build\libs\queue-bot-2.1.0.jar . >nul
-echo FERTIG: queue-bot-2.1.0.jar liegt in diesem Ordner.
+copy /y build\libs\queue-bot-2.2.0.jar . >nul
+echo FERTIG: queue-bot-2.2.0.jar liegt in diesem Ordner.
 pause

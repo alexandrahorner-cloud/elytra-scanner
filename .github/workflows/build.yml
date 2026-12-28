@@ -22,7 +22,7 @@ jobs:
       - name: JAR im Branch "jar" ablegen
         run: |
           mkdir /tmp/jar
-          cp build/libs/queue-bot-2.1.0.jar /tmp/jar/
+          cp build/libs/queue-bot-2.2.0.jar /tmp/jar/
           cd /tmp/jar
           git init -q -b jar
           git config user.name "github-actions"

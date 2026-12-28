@@ -15,7 +15,8 @@ public final class Config {
     public String queueChoice = "normalen";          // Auswahl im rtpqueue-Fenster
     public String invseeCommand = "invsee %s";        // %s = Spielername
     public String messageFilter = "(?i)(rtp|queue|teleport|match)";
-    public String nameRegex = "(?i)\\b(?:ing|ign)\\b\\W+(\\.?[A-Za-z0-9_]{3,16})";
+    public String opponentRegex = "(?i)Gegner gefunden:\\s*(\\.?[A-Za-z0-9_]{3,16})"; // Gruppe 1 = Name
+    public String failRegex = "(?i)(keine sichere RTP-Position|nicht mehr verfügbar)";
     // optional, Gruppe 1 = Name
     public int minCommandDelayTicks = 10;             // 20 Ticks = 1 Sekunde
     public int nameTimeoutTicks = 600;                // max. Warten in der Queue

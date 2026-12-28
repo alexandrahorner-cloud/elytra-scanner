@@ -30,6 +30,8 @@ final class Scanner {
     private final Config config;
     private final Pattern filter;
     private final Pattern nameRegex;
+    private final Pattern failRegex;
+    private long matchedAt = -1000;
 
     private State state = State.IDLE;
     private String target;
@@ -44,7 +46,8 @@ final class Scanner {
     Scanner(Config config) {
         this.config = config;
         this.filter = Pattern.compile(config.messageFilter);
-        this.nameRegex = config.nameRegex.isBlank() ? null : Pattern.compile(config.nameRegex);
+        this.nameRegex = config.opponentRegex.isBlank() ? null : Pattern.compile(config.opponentRegex);
+        this.failRegex = Pattern.compile(config.failRegex);
     }
 
     boolean isRunning() {
@@ -65,6 +68,7 @@ final class Scanner {
     }
 
     void stop(MinecraftClient client, String reason) {
+        matchedAt = -1000;
         reset();
         info(client, reason);
     }
@@ -152,6 +156,15 @@ final class Scanner {
     void onServerMessage(String raw) {
         String message = Formatting.strip(raw);
         if (config.logMessages) ElytraScannerClient.LOGGER.info("Servermeldung: {}", message);
+        if (failRegex.matcher(message).find()) {
+            // Match geplatzt: neu suchen, auch wenn gerade erst "du bist dran" kam
+            if (isRunning() || ticks - matchedAt < 200) {
+                MinecraftClient mc = MinecraftClient.getInstance();
+                matchedAt = -1000;
+                if (mc.player != null) next(mc);
+            }
+            return;
+        }
         if (state != State.WAIT_NAME) return;
 
         String name = findName(MinecraftClient.getInstance(), message);
@@ -199,6 +212,7 @@ final class Scanner {
                 if (hasItems(client, handler)) {
                     client.player.playSound(SoundEvents.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
                     client.player.closeHandledScreen(); // damit du sofort kämpfen kannst
+                    matchedAt = ticks;
                     stop(client, target + " hat alle Items - du bist dran");
                 } else {
                     next(client);
