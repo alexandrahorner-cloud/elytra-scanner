@@ -26,7 +26,7 @@ final class Scanner {
 
     // Antwort auf /rtpqueue, wenn man dadurch aus der Queue geflogen statt beigetreten ist
     private static final Pattern LEFT_QUEUE = Pattern.compile("(queue|warteschlange|suche).*(verlassen|abgebrochen|entfernt|beendet|left)");
-    private static final Pattern JOINED_QUEUE = Pattern.compile("(queue|warteschlange|suche).*(beigetreten|betreten|gestartet|joined)");
+    private static final Pattern JOINED_QUEUE = Pattern.compile("(queue|warteschlange|suche).*(beigetreten|betreten|joined)");
     private static final int RETRY_TICKS = 1800;    // RTP-Modus: so lange auf einen Gegner warten, dann neu anstellen
     private static final int REPLY_TICKS = 60;      // so lange gilt eine Meldung als Antwort auf /rtpqueue
     private static final int SHOT_TICKS = 25;       // höchstens so lange auf das Discord-Bild warten
@@ -49,6 +49,7 @@ final class Scanner {
     private int failures;
     private boolean choiceClicked;
     private int rejoins;
+    private boolean leaving;        // Match verlassen, die Antwort des Servers steht noch aus
     private int shotWait;
 
     Scanner(Config config) {
@@ -70,6 +71,7 @@ final class Scanner {
             }
             failures = 0;
             rejoins = 0;
+            leaving = false;
             setState(State.SEND_QUEUE);
             info(client, Leave.hunt ? "RTP gestartet, ich suche bis ein Gegner passt" : "Gestartet");
         }
@@ -95,6 +97,7 @@ final class Scanner {
         switch (state) {
             case SEND_QUEUE -> {
                 if (send(client, config.queueCommand, false)) {
+                    leaving = false;
                     if (client.currentScreen instanceof HandledScreen<?>) client.player.closeHandledScreen();
                     choiceClicked = false;
                     settled = 0;
@@ -167,6 +170,7 @@ final class Scanner {
 
     void onServerMessage(String raw) {
         String message = Formatting.strip(raw);
+        if (message.startsWith("[QueueBot]")) return; // eigene Meldungen
         if (config.logMessages) ElytraScannerClient.LOGGER.info("Servermeldung: {}", message);
         if (failRegex.matcher(message).find()) {
             // Match geplatzt: neu suchen, auch wenn gerade erst "du bist dran" kam
@@ -181,7 +185,7 @@ final class Scanner {
             return;
         }
         // Das Verlassen hat stattdessen neu angestellt: dann nicht noch einmal senden, das ginge wieder raus
-        boolean again = Leave.hunt && state == State.SEND_QUEUE;
+        boolean again = leaving && state == State.SEND_QUEUE;
         if (again && JOINED_QUEUE.matcher(plain(message)).find()) {
             choiceClicked = false;
             settled = 0;
@@ -244,10 +248,9 @@ final class Scanner {
                 if (!Shots.ready(client, target) && (!Leave.hunt || ++shotWait < SHOT_TICKS)) return;
                 boolean items = hasItems(client, handler);
                 if (Leave.hunt) {
-                    if (Leave.locked || Leave.pending && items) {
+                    if (Leave.locked || Leave.target.isEmpty() && items) {
                         accept(client);
                     } else {
-                        Leave.cancel(client);
                         next(client);
                     }
                     return;
@@ -267,7 +270,6 @@ final class Scanner {
             } else if (++failures >= (Leave.hunt ? 10 : 3)) {
                 stop(client, "Invsee " + failures + "x fehlgeschlagen, gestoppt");
             } else {
-                Leave.cancel(client);
                 next(client);
             }
         }
@@ -296,6 +298,8 @@ final class Scanner {
     }
 
     private void next(MinecraftClient client) {
+        leaving = Leave.pending;
+        Leave.cancel(client);
         Pace.pause();
         if (client.currentScreen instanceof HandledScreen<?>) client.player.closeHandledScreen();
         target = null;

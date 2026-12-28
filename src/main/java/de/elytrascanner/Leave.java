@@ -22,7 +22,7 @@ final class Leave {
     /** Ein Gegner wurde gefunden: drinbleiben und prüfen oder sofort wieder raus. */
     static void now(String name) {
         locked = hunt && !target.isEmpty() && target.equalsIgnoreCase(name);
-        pending = hunt && target.isEmpty();
+        pending = hunt && !locked;
         if (!locked && !pending) exit(MinecraftClient.getInstance());
     }
 
