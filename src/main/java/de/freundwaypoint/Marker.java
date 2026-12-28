@@ -70,7 +70,7 @@ final class Marker {
             context.fill(x - i, y + 3 - i, x + i + 1, y + 4 - i, color);
         }
         int distance = (int) Math.round(Math.sqrt(client.player.squaredDistanceTo(w.x() + 0.5, w.y(), w.z() + 0.5)));
-        label(context, client, w.name() + " - " + distance + " m" + (friend != null ? "" : " (zuletzt)"), x, y > height - 40 ? y - 18 : y + 9);
+        label(context, client, w.name() + " - " + distance + " m" + (friend != null ? "" : " (zuletzt)"), x, y > 24 ? y - 17 : y + 9);
     }
 
     private static void label(DrawContext context, MinecraftClient client, String text, int x, int y) {
