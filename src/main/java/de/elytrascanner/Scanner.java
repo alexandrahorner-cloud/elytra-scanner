@@ -15,8 +15,8 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -53,7 +53,7 @@ final class Scanner {
 
     void start(MinecraftClient client) {
         if (!isRunning() && client.player != null) {
-            if (config.requiredItems.isEmpty()) {
+            if (config.wanted.isEmpty()) {
                 info(client, "Wähle zuerst mindestens ein Item");
                 return;
             }
@@ -217,13 +217,15 @@ final class Scanner {
     }
 
     private boolean hasItems(MinecraftClient client, ScreenHandler handler) {
-        Set<String> missing = new HashSet<>(config.requiredItems);
+        Map<String, Integer> found = new HashMap<>();
         for (Slot slot : handler.slots) {
             // Dein eigenes Inventar unten im Fenster ignorieren
             if (slot.inventory == client.player.getInventory() || slot.getStack().isEmpty()) continue;
-            missing.remove(Registries.ITEM.getId(slot.getStack().getItem()).toString());
+            found.merge(Registries.ITEM.getId(slot.getStack().getItem()).toString(),
+                    slot.getStack().getCount(), Integer::sum);
         }
-        return missing.isEmpty();
+        return config.wanted.entrySet().stream()
+                .allMatch(e -> found.getOrDefault(e.getKey(), 0) >= e.getValue());
     }
 
     private void next(MinecraftClient client) {

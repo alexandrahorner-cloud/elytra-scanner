@@ -2,7 +2,7 @@
 
 Taste **U** öffnet das Menü (während der Bot läuft: stoppt ihn).
 
-- Items wählen, die der Gegner haben muss, dann "Bot starten"
+- "Items wählen": Item suchen, Mindestanzahl eingeben, dann "Bot starten"
 - "/rtpqueue zweimal", falls ESC die Queue nicht abbricht
 - "Weitsicht" mit Regler (10-100 Chunks) schiebt den Nebel nach hinten
 

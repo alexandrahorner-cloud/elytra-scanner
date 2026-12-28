@@ -6,9 +6,8 @@ import net.fabricmc.loader.api.FabricLoader;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /** Liegt nach dem ersten Start unter .minecraft/config/queuebot.json */
 public final class Config {
@@ -25,7 +24,7 @@ public final class Config {
     public boolean logMessages = true;                // Servermeldungen ins Log schreiben
 
     // Einstellungen aus dem Menü (Taste U)
-    public Set<String> requiredItems = new LinkedHashSet<>(List.of("minecraft:elytra"));
+    public Map<String, Integer> wanted = new LinkedHashMap<>(Map.of("minecraft:elytra", 1)); // Item -> Mindestanzahl
     public boolean queueTwice = false;               // /rtpqueue zweimal senden
     public boolean viewEnabled = false;
     public int viewChunks = 32;                      // 10 bis 100

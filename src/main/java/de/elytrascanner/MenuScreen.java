@@ -6,19 +6,10 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.text.Text;
 
+import java.util.Map;
+
 /** Menü auf Taste U. */
 final class MenuScreen extends Screen {
-    private static final String[][] ITEMS = {
-            {"Elytra", "minecraft:elytra"},
-            {"Totem", "minecraft:totem_of_undying"},
-            {"Mace", "minecraft:mace"},
-            {"Netherite-Schwert", "minecraft:netherite_sword"},
-            {"Verz. Goldapfel", "minecraft:enchanted_golden_apple"},
-            {"Enderperle", "minecraft:ender_pearl"},
-            {"End-Kristall", "minecraft:end_crystal"},
-            {"Windkugel", "minecraft:wind_charge"}
-    };
-
     private final Config config;
     private final Scanner scanner;
 
@@ -33,13 +24,20 @@ final class MenuScreen extends Screen {
         int left = width / 2 - 154;
         int top = 30;
 
-        for (int i = 0; i < ITEMS.length; i++) {
-            String label = ITEMS[i][0];
-            String id = ITEMS[i][1];
-            addDrawableChild(ButtonWidget.builder(onOff(label, config.requiredItems.contains(id)), button -> {
-                if (!config.requiredItems.remove(id)) config.requiredItems.add(id);
-                button.setMessage(onOff(label, config.requiredItems.contains(id)));
-            }).dimensions(left + (i % 2) * 158, top + (i / 2) * 22, 150, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Items wählen..."),
+                button -> client.setScreen(new ItemPickerScreen(this, config)))
+                .dimensions(left, top, 308, 20).build());
+
+        // Gewählte Items: Klick ändert die Anzahl
+        int i = 0;
+        for (Map.Entry<String, Integer> entry : config.wanted.entrySet()) {
+            if (i == 6) break;
+            String id = entry.getKey();
+            Text label = Text.literal(entry.getValue() + "x ").append(ItemPickerScreen.stack(id).getName());
+            addDrawableChild(ButtonWidget.builder(label,
+                    button -> client.setScreen(new CountScreen(this, config, id)))
+                    .dimensions(left + (i % 2) * 158, top + 22 + (i / 2) * 22, 150, 20).build());
+            i++;
         }
 
         int y = top + 4 * 22 + 6;
