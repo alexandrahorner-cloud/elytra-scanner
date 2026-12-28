@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "elytrascanner",
+  "version": "${version}",
+  "name": "Elytra Scanner",
+  "description": "U: /rtpqueue + /invsee, bis ein Spieler eine Elytra hat.",
+  "environment": "client",
+  "entrypoints": { "client": ["de.elytrascanner.ElytraScannerClient"] },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
