@@ -6,6 +6,7 @@
     "ChunkRenderingDataPreparerMixin",
     "FogRendererMixin",
     "GameRendererMixin",
+    "OtherClientPlayerEntityMixin",
     "RenderableChunksMixin",
     "SodiumOcclusionCullerMixin",
     "SodiumTraversableTreeMixin"
