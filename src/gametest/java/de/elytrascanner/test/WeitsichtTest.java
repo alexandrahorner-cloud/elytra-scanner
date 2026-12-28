@@ -13,25 +13,33 @@ public class WeitsichtTest implements FabricClientGameTest {
             world.getClientWorld().waitForChunksRender();
             MixinEnvironment.getCurrentEnvironment().audit();
             world.getServer().runCommand("gamemode spectator @a");
-            world.getServer().runCommand("fill -12 250 -12 12 250 12 minecraft:gold_block");
-            world.getServer().runCommand("fill -12 250 -12 12 250 12 minecraft:air");
-            world.getServer().runCommand("tp @a 0 -58 0 0 -90");
-            context.waitTicks(60);
-            for (int height : new int[]{100, 300, 700}) for (boolean on : new boolean[]{false, true}) {
-                boolean render = context.computeOnClient(c -> {
-                    c.options.getViewDistance().setValue(10); c.options.getFov().setValue(30); c.options.hudHidden = true;
-                    ElytraScannerClient.config.viewChunks = 100; ElytraScannerClient.config.viewEnabled = on;
-                    c.worldRenderer.scheduleTerrainUpdate();
-                    var p = new net.minecraft.client.network.OtherClientPlayerEntity(c.world, new com.mojang.authlib.GameProfile(new java.util.UUID(1, 2), "Freund"));
-                    p.setId(4711);
-                    p.refreshPositionAndAngles(0, height, 0, 0, 0);
-                    c.world.addEntity(p);
-                    return p.shouldRender(c.player.squaredDistanceTo(p));
+            world.getServer().runCommand("fill -12 318 -12 12 318 12 minecraft:gold_block");
+            // Regler im echten Menü ganz links und ganz rechts anklicken
+            for (int side : new int[]{0, 1}) {
+                context.getInput().pressKey(85);
+                context.waitTicks(5);
+                double[] p = context.computeOnClient(c -> {
+                    double s = c.getWindow().getScaleFactor();
+                    return new double[]{(c.currentScreen.width / 2 - 154 + (side == 0 ? 2 : 147)) * s, 156 * s};
                 });
-                System.out.println("SPIELER hoehe=" + height + " an=" + on + " zeichnen=" + render);
-                context.waitTicks(40);
-                context.takeScreenshot("p" + height + (on ? "_an" : "_aus"));
-                context.runOnClient(c -> c.world.removeEntity(4711, net.minecraft.entity.Entity.RemovalReason.DISCARDED));
+                context.getInput().setCursorPos(p[0], p[1]);
+                context.getInput().pressMouse(0);
+                context.waitTicks(3);
+                context.takeScreenshot("menu" + side);
+                System.out.println("REGLER " + side + " = " + context.computeOnClient(c -> ElytraScannerClient.config.viewBlocks));
+                context.runOnClient(c -> c.currentScreen.close());
+            }
+            for (int blocks : new int[]{100, 500, 1000}) {
+                context.runOnClient(c -> { c.options.getViewDistance().setValue(10); c.options.getCloudRenderDistance().setValue(2); c.options.hudHidden = true;
+                    ElytraScannerClient.config.viewBlocks = blocks; c.worldRenderer.scheduleTerrainUpdate(); });
+                for (int up : new int[]{500, 1000}) {
+                    world.getServer().runCommand("tp @a 0 " + (up - 60) + " 20 0 90");
+                    context.waitTicks(100);
+                    context.takeScreenshot("b" + blocks + "_h" + up);
+                }
+                world.getServer().runCommand("tp @a 0 -58 0 0 -90");
+                context.waitTicks(100);
+                context.takeScreenshot("b" + blocks + "_hoch");
             }
         }
     }

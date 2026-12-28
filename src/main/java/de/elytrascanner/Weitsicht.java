@@ -1,17 +1,24 @@
 package de.elytrascanner;
 
-/** Sichtweite aus dem Menü, von allen Mixins gelesen. */
+/** Sichtweite nach oben und unten, von allen Mixins gelesen. */
 public final class Weitsicht {
+    public static final int MIN = 100;
+    public static final int MAX = 1000;
+
     private Weitsicht() { }
 
-    /** Eingestellte Weite in Chunks oder 0, wenn die Weitsicht aus ist. */
-    public static int chunks() {
+    /** Eingestellte Weite: bis hierhin ist die Sicht ganz klar. */
+    public static float blocks() {
         Config config = ElytraScannerClient.config;
-        if (config == null || !config.viewEnabled) return 0;
-        return Math.clamp(config.viewChunks, 10, 100);
+        return config == null ? 0.0f : Math.clamp(config.viewBlocks, MIN, MAX);
     }
 
-    public static float blocks() {
-        return chunks() * 16.0f;
+    /** Etwas mehr als eingestellt: dahinter läuft der Nebel aus. */
+    public static float reach() {
+        return blocks() * 1.25f;
+    }
+
+    public static int chunks() {
+        return (int) Math.ceil(reach() / 16.0f);
     }
 }

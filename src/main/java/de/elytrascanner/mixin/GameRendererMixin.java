@@ -11,6 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 public class GameRendererMixin {
     @ModifyReturnValue(method = "getFarPlaneDistance", at = @At("RETURN"))
     private float queuebot$farPlane(float distance) {
-        return Weitsicht.chunks() > 0 ? Math.max(distance, Weitsicht.blocks() * 1.5f) : distance;
+        return Weitsicht.chunks() > 0 ? Math.max(distance, Weitsicht.reach() * 1.5f) : distance;
     }
 }

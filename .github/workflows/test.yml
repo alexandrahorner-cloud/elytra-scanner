@@ -22,7 +22,7 @@ jobs:
             mkdir -p /tmp/out/$m; find . -name '*.png' -path '*screenshots*' -exec cp {} /tmp/out/$m/ \;
           done
           sh gradlew build > /tmp/out/build.log 2>&1; echo "build exit $?" >> /tmp/out/info.txt
-          cd /tmp/out; git init -q -b weitsicht-test-ergebnis
+          cp build/libs/*.jar /tmp/out/; cd /tmp/out; git init -q -b weitsicht-test-ergebnis
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git add .; git commit -qm Ergebnis
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" weitsicht-test-ergebnis

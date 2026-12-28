@@ -28,6 +28,7 @@ public final class Config {
     public Map<String, Integer> wanted = new LinkedHashMap<>(Map.of("minecraft:elytra", 1)); // Item -> Mindestanzahl
     public boolean queueTwice = false;               // /rtpqueue zweimal senden
     public boolean viewEnabled = false;
+    public int viewBlocks = 1000;                    // klare Sicht nach oben/unten, 100 bis 1000
     public int viewChunks = 32;                      // 10 bis 100
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();

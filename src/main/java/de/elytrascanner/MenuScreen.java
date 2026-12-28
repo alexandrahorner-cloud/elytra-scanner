@@ -3,7 +3,6 @@ package de.elytrascanner;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.text.Text;
 
 import java.util.Map;
@@ -51,22 +50,7 @@ final class MenuScreen extends Screen {
             button.setMessage(onOff("Weitsicht", config.viewEnabled));
         }).dimensions(left + 158, y, 150, 20).build());
 
-        addDrawableChild(new SliderWidget(left, y + 22, 308, 20, Text.empty(), (config.viewChunks - 10) / 90.0) {
-            {
-                updateMessage();
-            }
-
-            @Override
-            protected void updateMessage() {
-                setMessage(Text.literal("Sichtweite hoch/runter: " + config.viewChunks + " Chunks ("
-                        + config.viewChunks * 16 + " Blöcke)"));
-            }
-
-            @Override
-            protected void applyValue() {
-                config.viewChunks = 10 + (int) Math.round(value * 90);
-            }
-        });
+        addDrawableChild(BlockSlider.make(width));
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Bot starten"), button -> {
             close();

@@ -14,6 +14,6 @@ public class SodiumOcclusionCullerMixin {
     @ModifyExpressionValue(method = "isWithinRenderDistance", remap = false, require = 0,
             at = @At(value = "INVOKE", target = "Ljava/lang/Math;abs(F)F", remap = false))
     private static float queuebot$verticalDistance(float height) {
-        return height < Weitsicht.blocks() ? 0.0f : height;
+        return height < Weitsicht.reach() ? 0.0f : height;
     }
 }

@@ -28,8 +28,8 @@ public class FogRendererMixin {
                                   ClientWorld world, CallbackInfoReturnable<Vector4f> cir, @Local FogData fog) {
         fog.environmentalStart = queuebot$start(fog.environmentalStart, fog.environmentalEnd);
         fog.environmentalEnd = queuebot$end(fog.environmentalEnd);
-        fog.renderDistanceStart = Math.max(fog.renderDistanceStart, Weitsicht.blocks() - 16.0f);
-        fog.renderDistanceEnd = Math.max(fog.renderDistanceEnd, Weitsicht.blocks());
+        fog.renderDistanceStart = Math.max(fog.renderDistanceStart, Weitsicht.reach() - 16.0f);
+        fog.renderDistanceEnd = Math.max(fog.renderDistanceEnd, Weitsicht.reach());
     }
 
     // Für Minecraft ohne Sodium.
@@ -47,21 +47,21 @@ public class FogRendererMixin {
 
     @ModifyVariable(method = APPLY, at = @At("HEAD"), argsOnly = true, ordinal = 2)
     private float queuebot$renderStart(float start) {
-        return Math.max(start, Weitsicht.blocks() - 16.0f);
+        return Math.max(start, Weitsicht.reach() - 16.0f);
     }
 
     @ModifyVariable(method = APPLY, at = @At("HEAD"), argsOnly = true, ordinal = 3)
     private float queuebot$renderEnd(float end) {
-        return Math.max(end, Weitsicht.blocks());
+        return Math.max(end, Weitsicht.reach());
     }
 
     // Nur normale Luft anpassen, Wasser, Lava, Nether und Blindheit bleiben unverändert
     private static float queuebot$start(float start, float end) {
         // Dunst erst spät beginnen lassen, sonst wirkt der Boden von oben milchig
-        return end >= 512.0f ? Math.max(start, Weitsicht.blocks() * 0.85f) : start;
+        return end >= 512.0f ? Math.max(start, Weitsicht.blocks()) : start;
     }
 
     private static float queuebot$end(float end) {
-        return end >= 512.0f ? Math.max(end, Weitsicht.blocks()) : end;
+        return end >= 512.0f ? Math.max(end, Weitsicht.reach()) : end;
     }
 }

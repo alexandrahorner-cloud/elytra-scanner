@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public class OtherClientPlayerEntityMixin {
     @ModifyReturnValue(method = "shouldRender(D)Z", at = @At("RETURN"))
     private boolean queuebot$farPlayers(boolean visible, double squaredDistance) {
-        double blocks = Weitsicht.blocks();
+        double blocks = Weitsicht.reach();
         return visible || squaredDistance < blocks * blocks;
     }
 }
