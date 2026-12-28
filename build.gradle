@@ -36,3 +36,4 @@ fabricApi {
 }
 repositories { maven { url = 'https://api.modrinth.com/maven' } }
 if (project.hasProperty('sodium')) dependencies { modLocalRuntime "maven.modrinth:sodium:${project.property('sodium')}" }
+loom.runs.configureEach { vmArg '-Dfabric.client.gametest.disableNetworkSynchronizer=true' }
