@@ -32,13 +32,13 @@ final class MenuScreen extends Screen {
         });
         addDrawableChild(command);
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Standort teilen: "
+        addDrawableChild(ButtonWidget.builder(Text.literal("Standort per Nachricht: "
                 + (FreundWaypoint.sharing ? "§aAN" : "§cAUS")), b -> {
             if (FreundWaypoint.config.friend.isBlank()) return;
             close();
             FreundWaypoint.toggle(client);
         }).dimensions(left, 124, 200, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Markierung löschen"), b -> FreundWaypoint.received = null)
+        addDrawableChild(ButtonWidget.builder(Text.literal("Marker weg"), b -> FreundWaypoint.received = null)
                 .dimensions(left, 148, 98, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Fertig"), b -> close())
                 .dimensions(left + 102, 148, 98, 20).build());
@@ -48,7 +48,7 @@ final class MenuScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
         context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 18, 0xFFFFFFFF);
-        context.drawTextWithShadow(textRenderer, "Name deines Freundes:", width / 2 - 100, 41, GRAY);
+        context.drawTextWithShadow(textRenderer, "Wer soll rot leuchten? (Name)", width / 2 - 100, 41, GRAY);
         context.drawTextWithShadow(textRenderer, "Nachricht-Befehl (%s = Name):", width / 2 - 100, 81, GRAY);
     }
 

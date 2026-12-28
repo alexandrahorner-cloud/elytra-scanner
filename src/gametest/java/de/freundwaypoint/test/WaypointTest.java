@@ -47,6 +47,30 @@ public class WaypointTest implements FabricClientGameTest {
             check(sent.size() == 2, "aus: nichts gesendet");
 
             context.runOnClient(c -> FreundWaypoint.config.friend = "Kumpel1");
+            server.runCommand("fill -4 -2 14 1 3 14 minecraft:stone");
+            context.runOnClient(c -> {
+                int id = 9000;
+                for (String name : new String[]{"Kumpel1", "Gegner"}) {
+                    var p = new net.minecraft.client.network.OtherClientPlayerEntity(c.world, new com.mojang.authlib.GameProfile(new java.util.UUID(1, id), name));
+                    p.setId(id);
+                    p.refreshPositionAndAngles(name.equals("Gegner") ? 4 : -2, 0, name.equals("Gegner") ? 12 : 20, 0, 0);
+                    c.world.addEntity(p);
+                    id++;
+                }
+            });
+            context.waitTicks(15);
+            check(context.computeOnClient(c -> c.hasOutline(c.world.getEntityById(9000)) && !c.hasOutline(c.world.getEntityById(9001))
+                    && c.world.getEntityById(9000).getTeamColorValue() == 0xFF2020), "nur der Freund leuchtet rot");
+            context.takeScreenshot("leuchtet");
+            context.runOnClient(c -> c.world.getEntityById(9000).refreshPositionAndAngles(3, 3, 25, 0, 0));
+            context.waitTicks(3);
+            context.takeScreenshot("gelaufen");
+            check(context.computeOnClient(c -> FreundWaypoint.received.x() == 3 && FreundWaypoint.received.z() == 25), "Markierung laeuft mit");
+            context.runOnClient(c -> { c.world.removeEntity(9000, net.minecraft.entity.Entity.RemovalReason.DISCARDED); c.world.removeEntity(9001, net.minecraft.entity.Entity.RemovalReason.DISCARDED); });
+            context.waitTicks(3);
+            context.takeScreenshot("zuletzt");
+            context.runOnClient(c -> FreundWaypoint.received = null);
+            server.runCommand("fill -4 -2 14 1 3 14 minecraft:air");
             server.runCommand("tellraw @a \"[Fremder -> dir] [WP] Fremder 5 5 5 minecraft:overworld\"");
             context.waitTicks(5);
             check(context.computeOnClient(c -> FreundWaypoint.received == null), "Fremder ignoriert");

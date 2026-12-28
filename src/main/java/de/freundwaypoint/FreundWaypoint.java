@@ -7,15 +7,18 @@ import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Teilt den eigenen Standort mit einem Freund und zeigt seinen als Markierung an. */
+/** Lässt den eingetragenen Freund rot leuchten und zeigt eine Markierung, die live mitläuft. */
 public final class FreundWaypoint implements ClientModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger("FreundWaypoint");
     private static final int KEY_0 = 48;
@@ -43,6 +46,10 @@ public final class FreundWaypoint implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) return;
+            // Position merken, damit die Markierung bleibt, wenn der Server ihn nicht mehr schickt
+            AbstractClientPlayerEntity friend = findFriend(client);
+            if (friend != null) received = new Waypoint(config.friend, friend.getBlockX(), friend.getBlockY(),
+                    friend.getBlockZ(), world(client));
             while (share.wasPressed()) toggle(client);
             while (menu.wasPressed()) client.setScreen(new MenuScreen());
             if (sharing) tick(client);
@@ -57,6 +64,20 @@ public final class FreundWaypoint implements ClientModInitializer {
             received = null;
         });
         HudElementRegistry.addLast(Identifier.of("freundwaypoint", "marker"), Marker::render);
+    }
+
+    public static boolean isFriend(Entity entity) {
+        return config != null && !config.friend.isBlank() && entity instanceof PlayerEntity player
+                && entity != MinecraftClient.getInstance().player
+                && player.getGameProfile().name().equalsIgnoreCase(config.friend);
+    }
+
+    static AbstractClientPlayerEntity findFriend(MinecraftClient client) {
+        if (client.world == null || config.friend.isBlank()) return null;
+        for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
+            if (isFriend(player)) return player;
+        }
+        return null;
     }
 
     static void toggle(MinecraftClient client) {

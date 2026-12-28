@@ -4,6 +4,7 @@ import de.freundwaypoint.mixin.CameraAccessor;
 import de.freundwaypoint.mixin.GameRendererInvoker;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.util.math.Vec3d;
@@ -13,7 +14,8 @@ import org.joml.Vector3f;
 /** Zeichnet die Markierung dort auf den Bildschirm, wo der Freund ist, auch durch Wände und über jede Entfernung. */
 final class Marker {
     private static final int EDGE = 24;
-    private static final int GOLD = 0xFFFFC83D;
+    private static final int LIVE = 0xFFFF2020;
+    private static final int OLD = 0xFFA04848;
 
     private Marker() { }
 
@@ -32,8 +34,12 @@ final class Marker {
 
         Camera camera = client.gameRenderer.getCamera();
         Vec3d eye = ((CameraAccessor) camera).freundwaypoint$getPos();
+        // sichtbar für das Spiel: flüssig mitlaufen, sonst letzte bekannte Stelle
+        AbstractClientPlayerEntity friend = FreundWaypoint.findFriend(client);
+        Vec3d at = friend != null ? friend.getLerpedPos(counter.getTickProgress(true)).add(0, friend.getHeight() + 0.8, 0)
+                : new Vec3d(w.x() + 0.5, w.y() + 1.0, w.z() + 0.5);
         // in Kamera-Koordinaten: x rechts, y oben, -z nach vorne
-        Vector3f v = new Vector3f((float) (w.x() + 0.5 - eye.x), (float) (w.y() + 1.0 - eye.y), (float) (w.z() + 0.5 - eye.z));
+        Vector3f v = new Vector3f((float) (at.x - eye.x), (float) (at.y - eye.y), (float) (at.z - eye.z));
         v.rotate(new Quaternionf(camera.getRotation()).conjugate());
 
         double fov = ((GameRendererInvoker) client.gameRenderer).freundwaypoint$getFov(camera, counter.getTickProgress(true), true);
@@ -54,16 +60,17 @@ final class Marker {
         }
         int x = (int) Math.round(width / 2.0 + dx), y = (int) Math.round(height / 2.0 + dy);
 
+        int color = friend != null ? LIVE : OLD;
         for (int i = 0; i <= 5; i++) { // Raute
             context.fill(x - i, y - 6 + i, x + i + 1, y - 5 + i, 0xFF000000);
             context.fill(x - i, y + 5 - i, x + i + 1, y + 6 - i, 0xFF000000);
         }
         for (int i = 0; i <= 3; i++) {
-            context.fill(x - i, y - 4 + i, x + i + 1, y - 3 + i, GOLD);
-            context.fill(x - i, y + 3 - i, x + i + 1, y + 4 - i, GOLD);
+            context.fill(x - i, y - 4 + i, x + i + 1, y - 3 + i, color);
+            context.fill(x - i, y + 3 - i, x + i + 1, y + 4 - i, color);
         }
         int distance = (int) Math.round(Math.sqrt(client.player.squaredDistanceTo(w.x() + 0.5, w.y(), w.z() + 0.5)));
-        label(context, client, w.name() + " - " + distance + " m", x, y > height - 40 ? y - 18 : y + 9);
+        label(context, client, w.name() + " - " + distance + " m" + (friend != null ? "" : " (zuletzt)"), x, y > height - 40 ? y - 18 : y + 9);
     }
 
     private static void label(DrawContext context, MinecraftClient client, String text, int x, int y) {
