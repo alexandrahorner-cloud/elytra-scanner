@@ -45,7 +45,15 @@ public class WaypointTest implements FabricClientGameTest {
             context.waitTicks(230);
             check(sent.size() == 1, "ohne Bewegung: nicht nochmal");
             for (int i = 1; i <= 10; i++) { server.runCommand("tp @a " + i * 60 + " 0 0 0 0"); context.waitTicks(40); }
-            check(sent.size() >= 4 && sent.size() <= 6, "in Bewegung alle 5 s: " + sent.size() + " in 20 s");
+            int bis = sent.size();
+            for (int i = 1; i <= 40; i++) { server.runCommand("tp @a " + (600 + i * 15) + " 0 0 0 0"); context.waitTicks(5); }
+            int schnell = sent.size() - bis;
+            check(schnell >= 8 && schnell <= 11, "jede Sekunde: " + schnell + " Nachrichten in 10 s");
+            context.runOnClient(c -> FreundWaypoint.config.interval = 5);
+            for (int i = 1; i <= 40; i++) { server.runCommand("tp @a " + (1200 + i * 15) + " 0 0 0 0"); context.waitTicks(5); }
+            int langsam = sent.size() - bis - schnell;
+            check(langsam >= 1 && langsam <= 3, "Regler 5 s: " + langsam + " Nachrichten in 10 s");
+            context.runOnClient(c -> FreundWaypoint.config.interval = 1);
             context.runOnClient(c -> FreundWaypoint.config.setFriends("Offline1"));
             int before = sent.size();
             for (int i = 1; i <= 6; i++) { server.runCommand("tp @a " + i * 60 + " 0 0 0 0"); context.waitTicks(50); }
@@ -114,7 +122,7 @@ public class WaypointTest implements FabricClientGameTest {
             server.runCommand("tp @a 0 40 0 -60 30"); context.waitTicks(20); context.takeScreenshot("von_oben");
             server.runCommand("tp @a 0 0 0 180 0"); context.waitTicks(20); context.takeScreenshot("hinten");
             server.runCommand("tellraw @a \"[WP] Kumpel1 200 150 500 minecraft:overworld\"");
-            server.runCommand("tellraw @a \"[WP] Stormy2 -100 60 600 minecraft:overworld\"");
+            server.runCommand("tellraw @a \"[WP] Stormy2 -100 60 1500 minecraft:overworld\"");
             server.runCommand("tp @a 0 0 0 -5 -8"); context.waitTicks(50); context.takeScreenshot("m550");
             server.runCommand("msg @a [WP] Kumpel1 -3000 90 4000 minecraft:overworld");
             server.runCommand("tp @a 0 0 0 40 0"); context.waitTicks(20);
@@ -122,6 +130,17 @@ public class WaypointTest implements FabricClientGameTest {
             context.takeScreenshot("weit");
             server.runCommand("tellraw @a \"[WP] Kumpel1 1 70 2 minecraft:the_nether\""); context.waitTicks(10);
             context.takeScreenshot("nether");
+            context.runOnClient(c -> FreundWaypoint.SEEN.clear());
+            server.runCommand("tellraw @a \"[WP] Kumpel1 0 70 1400 minecraft:overworld\"");
+            context.waitTicks(20);
+            server.runCommand("tellraw @a \"[WP] Kumpel1 40 70 1400 minecraft:overworld\"");
+            context.waitTicks(3);
+            double x1 = context.computeOnClient(c -> FreundWaypoint.SEEN.get("Kumpel1").position().x);
+            context.waitTicks(6);
+            double x2 = context.computeOnClient(c -> FreundWaypoint.SEEN.get("Kumpel1").position().x);
+            context.waitTicks(40);
+            double x3 = context.computeOnClient(c -> FreundWaypoint.SEEN.get("Kumpel1").position().x);
+            check(x1 < x2 && x2 < x3 && x3 == 40.5, "gleitet statt springt: " + x1 + " " + x2 + " " + x3);
             // Anfrage von einem Unbekannten, der auf dem Server anders heisst
             context.runOnClient(c -> { FreundWaypoint.SEEN.clear(); FreundWaypoint.config.setFriends(""); FreundWaypoint.request = null; });
             server.runCommand("tp @a 0 0 0 0 0");
@@ -157,7 +176,7 @@ public class WaypointTest implements FabricClientGameTest {
             context.runOnClient(c -> FreundWaypoint.config.setFriends("Weg1,Weg2"));
             int start = sent.size();
             context.getInput().pressKey(48);
-            context.waitTicks(20);
+            context.waitTicks(10);
             int first = sent.size() - start;
             context.waitTicks(60);
             check(first == 1 && sent.size() - start == 2 && sent.get(start).startsWith("msg Weg1 ") && sent.get(start + 1).startsWith("msg Weg2 "), "zwei Freunde nacheinander");

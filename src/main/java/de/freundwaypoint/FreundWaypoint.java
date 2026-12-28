@@ -15,6 +15,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Vec3d;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,11 +30,10 @@ public final class FreundWaypoint implements ClientModInitializer {
     private static final int KEY_0 = 48;
     private static final int KEY_SZ = 45; // ß auf deutscher Tastatur
 
-    private static final int SEND_TICKS = 100;          // je Freund alle 5 Sekunden, öfter wäre Spam
-    private static final int GAP_TICKS = 40;            // zwischen zwei Nachrichten, egal an wen
+    private static final int GAP_TICKS = 20;            // höchstens eine Nachricht pro Sekunde, egal an wen
     private static final int OFFLINE_TICKS = 1200;      // Freund nicht in der Spielerliste: nur jede Minute
     private static final int REFRESH_TICKS = 600;       // auch ohne Bewegung ab und zu ein Lebenszeichen
-    private static final double MIN_MOVE = 5.0;
+    private static final double MIN_MOVE = 1.5;
 
     public static Config config;
     /** Letzte bekannte Position je Freund. */
@@ -50,7 +50,31 @@ public final class FreundWaypoint implements ClientModInitializer {
     private static long ticks;
     private static long lastMessage;
 
-    public record Seen(Waypoint waypoint, long time) { }
+    /** Position eines Freundes; zwischen zwei Nachrichten gleitet die Markierung von from zur neuen Stelle. */
+    public record Seen(Waypoint waypoint, long time, Vec3d from, long glide) {
+        private static final double JUMP = 400.0; // so weit weg war es ein Teleport
+
+        static Seen now(Waypoint w) {
+            return new Seen(w, System.currentTimeMillis(), target(w), 0);
+        }
+
+        static Seen after(Seen last, Waypoint w) {
+            if (last == null || !last.waypoint.world().equals(w.world())
+                    || last.position().distanceTo(target(w)) > JUMP) return now(w);
+            long now = System.currentTimeMillis();
+            return new Seen(w, now, last.position(), Math.clamp(now - last.time, 200, 5000));
+        }
+
+        private static Vec3d target(Waypoint w) {
+            return new Vec3d(w.x() + 0.5, w.y(), w.z() + 0.5);
+        }
+
+        /** Gerade angezeigte Stelle (Füße). */
+        public Vec3d position() {
+            double part = glide <= 0 ? 1.0 : Math.min(1.0, (System.currentTimeMillis() - time) / (double) glide);
+            return from.lerp(target(waypoint), part);
+        }
+    }
 
     private record Sent(Waypoint waypoint, long tick, boolean near) { }
 
@@ -70,8 +94,8 @@ public final class FreundWaypoint implements ClientModInitializer {
             findNicknames(client);
             for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
                 String name = friendName(player);
-                if (name != null) SEEN.put(name, new Seen(new Waypoint(name, player.getBlockX(), player.getBlockY(),
-                        player.getBlockZ(), world(client), player.getId()), System.currentTimeMillis()));
+                if (name != null) SEEN.put(name, Seen.now(new Waypoint(name, player.getBlockX(), player.getBlockY(),
+                        player.getBlockZ(), world(client), player.getId())));
             }
             while (share.wasPressed()) toggle(client);
             while (menu.wasPressed()) client.setScreen(new MenuScreen());
@@ -165,7 +189,7 @@ public final class FreundWaypoint implements ClientModInitializer {
             if (sent != null) {
                 long age = ticks - at;
                 boolean online = client.player.networkHandler.getPlayerListEntry(friend) != null;
-                if (age < (online ? SEND_TICKS : OFFLINE_TICKS)) continue;
+                if (age < (online ? config.interval * 20 : OFFLINE_TICKS)) continue;
                 boolean changed = near != sent.near() || here.id() != sent.waypoint().id()
                         || !near && moved(sent.waypoint(), here);
                 if (age < REFRESH_TICKS && !changed) continue;
@@ -207,7 +231,7 @@ public final class FreundWaypoint implements ClientModInitializer {
             return true;
         }
         if (!SEEN.containsKey(name)) info(client, name + " ist jetzt markiert");
-        SEEN.put(name, new Seen(waypoint, System.currentTimeMillis()));
+        SEEN.put(name, Seen.after(SEEN.get(name), waypoint));
         return true;
     }
 

@@ -66,7 +66,7 @@ final class MenuScreen extends Screen {
         }
 
         int y = LIST_TOP + ROWS * 21 + 3;
-        addDrawableChild(new SliderWidget(left, y, 148, 20, Text.empty(),
+        addDrawableChild(new SliderWidget(left, y, 98, 20, Text.empty(),
                 (config.size - Config.MIN_SIZE) / (double) (Config.MAX_SIZE - Config.MIN_SIZE)) {
             {
                 updateMessage();
@@ -74,7 +74,7 @@ final class MenuScreen extends Screen {
 
             @Override
             protected void updateMessage() {
-                setMessage(Text.literal("Waypoint-Größe: " + config.size + " %"));
+                setMessage(Text.literal("Größe: " + config.size + " %"));
             }
 
             @Override
@@ -82,12 +82,27 @@ final class MenuScreen extends Screen {
                 config.size = Config.MIN_SIZE + (int) Math.round(value * (Config.MAX_SIZE - Config.MIN_SIZE) / 10) * 10;
             }
         });
+        addDrawableChild(new SliderWidget(left + 101, y, 98, 20, Text.empty(), (config.interval - 1) / 9.0) {
+            {
+                updateMessage();
+            }
+
+            @Override
+            protected void updateMessage() {
+                setMessage(Text.literal("Update: alle " + config.interval + " s"));
+            }
+
+            @Override
+            protected void applyValue() {
+                config.interval = 1 + (int) Math.round(value * 9);
+            }
+        });
         addDrawableChild(ButtonWidget.builder(shareText(), b -> {
             addTypedName();
             if (config.friends.isEmpty()) return;
             FreundWaypoint.toggle(client);
             b.setMessage(shareText());
-        }).dimensions(left + 152, y, 148, 20).build());
+        }).dimensions(left + 202, y, 98, 20).build());
 
         TextFieldWidget command = new TextFieldWidget(textRenderer, left + 90, y + 23, 104, 20, Text.literal("Nachricht-Befehl"));
         command.setMaxLength(60);

@@ -46,7 +46,7 @@ final class Marker {
         // sichtbar für das Spiel: flüssig mitlaufen, sonst letzte bekannte Stelle
         AbstractClientPlayerEntity friend = FreundWaypoint.findPlayer(client, name);
         Vec3d at = friend != null ? friend.getLerpedPos(counter.getTickProgress(true)).add(0, friend.getHeight() + 0.8, 0)
-                : new Vec3d(w.x() + 0.5, w.y() + 1.0, w.z() + 0.5);
+                : seen.position().add(0, 2.6, 0); // über dem Kopf
         // in Kamera-Koordinaten: x rechts, y oben, -z nach vorne
         Vector3f v = new Vector3f((float) (at.x - eye.x), (float) (at.y - eye.y), (float) (at.z - eye.z));
         v.rotate(new Quaternionf(camera.getRotation()).conjugate());
@@ -88,8 +88,8 @@ final class Marker {
         }
         context.getMatrices().popMatrix();
 
-        int distance = (int) Math.round(Math.sqrt(client.player.squaredDistanceTo(w.x() + 0.5, w.y(), w.z() + 0.5)));
-        label(context, client, name + " - " + distance + " m" + (friend != null ? "" : " (vor " + age + " s)"), x, y > 24 * size ? Math.round(y - 17 * size) : Math.round(y + 9 * size), size);
+        int distance = (int) Math.round(Math.sqrt(client.player.squaredDistanceTo(friend != null ? friend.getLerpedPos(1.0f) : seen.position())));
+        label(context, client, name + " - " + distance + " m" + (friend != null || age < 10 ? "" : " (vor " + age + " s)"), x, y > 24 * size ? Math.round(y - 17 * size) : Math.round(y + 9 * size), size);
         return true;
     }
 

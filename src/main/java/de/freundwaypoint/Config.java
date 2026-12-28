@@ -47,6 +47,7 @@ public final class Config {
     }
 
     private Map<String, Style> styles = new HashMap<>();
+    public int interval = 1;           // Sekunden zwischen zwei Positionen, 1 bis 10
     public int size = 100;             // Größe des Waypoints in Prozent
 
     public List<String> friends = new ArrayList<>();
@@ -67,6 +68,7 @@ public final class Config {
         }
         if (config == null) config = new Config();
         if (config.styles == null) config.styles = new HashMap<>();
+        config.interval = Math.clamp(config.interval, 1, 10);
         config.size = Math.clamp(config.size, MIN_SIZE, MAX_SIZE);
         List<String> names = config.friends == null ? List.of() : config.friends;
         config.setFriends(String.join(",", names) + "," + (config.friend == null ? "" : config.friend));
