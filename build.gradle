@@ -24,3 +24,15 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
 }
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'queuebot-test'
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
+repositories { maven { url = 'https://api.modrinth.com/maven' } }
+if (project.hasProperty('sodium')) dependencies { modLocalRuntime "maven.modrinth:sodium:${project.property('sodium')}" }

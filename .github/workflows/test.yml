@@ -1,0 +1,27 @@
+name: Weitsicht testen
+on: { push: { branches: [weitsicht-test] } }
+permissions: { contents: write }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          mkdir -p /tmp/out
+          sudo apt-get install -y -qq xvfb >/dev/null || true
+          V=$(curl -sG https://api.modrinth.com/v2/project/sodium/version --data-urlencode 'loaders=["fabric"]' --data-urlencode 'game_versions=["1.21.11"]' | jq -r '.[0].id')
+          echo "sodium $V" > /tmp/out/info.txt
+          for m in ohne mit; do
+            A=""; [ $m = mit ] && A="-Psodium=$V"
+            rm -rf build/run
+            timeout 700 xvfb-run -a sh gradlew runClientGameTest $A --stacktrace > /tmp/out/$m.log 2>&1; echo "$m exit $?" >> /tmp/out/info.txt
+            mkdir -p /tmp/out/$m; find . -name '*.png' -path '*screenshots*' -exec cp {} /tmp/out/$m/ \;
+          done
+          sh gradlew build > /tmp/out/build.log 2>&1; echo "build exit $?" >> /tmp/out/info.txt
+          cd /tmp/out; git init -q -b weitsicht-test-ergebnis
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add .; git commit -qm Ergebnis
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" weitsicht-test-ergebnis
