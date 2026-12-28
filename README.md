@@ -1,9 +1,4 @@
-# Queue Bot (Fabric, Minecraft 1.21.11)
-
-Taste **U** öffnet das Menü (während der Bot läuft: stoppt ihn).
-
-- "Items wählen": Item suchen, Mindestanzahl eingeben, dann "Bot starten"
-- "/rtpqueue zweimal", falls ESC die Queue nicht abbricht
-- "Weitsicht" mit Regler (10-100 Chunks) schiebt den Nebel nach hinten und zeichnet Boden und Bauten auch weit unter und über dir (mit und ohne Sodium)
-
-Die fertige JAR liegt nach dem Build im Branch `jar`. Einstellungen: `config/queuebot.json`.
+# Freund-Waypoint (Fabric 1.21.11)
+Teilt deinen Standort mit einem Freund, beide brauchen die Mod.
+- **0**: Teilen an/aus. Schickt sofort einen Waypoint und danach immer, wenn du 10 Sekunden an einer neuen Stelle bist.
+- **ß**: Menü mit Name des Freundes und Nachricht-Befehl.

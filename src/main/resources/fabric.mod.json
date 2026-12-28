@@ -1,16 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "elytrascanner",
+  "id": "freundwaypoint",
   "version": "${version}",
-  "name": "Queue Bot",
-  "description": "U: Menu mit Queue Bot und Weitsicht.",
-  "mixins": ["elytrascanner.mixins.json"],
+  "name": "Freund-Waypoint",
+  "description": "0: Standort mit einem Freund teilen. ß: Menü. Beide brauchen die Mod.",
   "environment": "client",
-  "entrypoints": { "client": ["de.elytrascanner.ElytraScannerClient"] },
-  "depends": {
-    "fabricloader": ">=0.18.1",
-    "minecraft": "1.21.11",
-    "java": ">=21",
-    "fabric-api": "*"
-  }
+  "entrypoints": { "client": ["de.freundwaypoint.FreundWaypoint"] },
+  "mixins": ["freundwaypoint.mixins.json"],
+  "depends": { "fabricloader": ">=0.18.1", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
 }

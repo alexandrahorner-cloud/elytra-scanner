@@ -3,8 +3,8 @@ plugins {
 }
 
 version = project.mod_version
-group = 'de.elytrascanner'
-base { archivesName = 'queue-bot' }
+group = 'de.freundwaypoint'
+base { archivesName = 'freund-waypoint' }
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
@@ -28,7 +28,7 @@ java {
 fabricApi {
     configureTests {
         createSourceSet = true
-        modId = 'queuebot-test'
+        modId = 'freundwaypoint-test'
         enableGameTests = false
         enableClientGameTests = true
         eula = true

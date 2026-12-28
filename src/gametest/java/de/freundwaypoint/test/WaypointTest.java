@@ -1,0 +1,68 @@
+package de.freundwaypoint.test;
+
+import de.freundwaypoint.FreundWaypoint;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+public class WaypointTest implements FabricClientGameTest {
+    private static void check(boolean ok, String what) {
+        System.out.println((ok ? "PASS " : "FAIL ") + what);
+    }
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        List<String> sent = new CopyOnWriteArrayList<>();
+        ClientSendMessageEvents.COMMAND.register(sent::add);
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            world.getClientWorld().waitForChunksRender();
+            var server = world.getServer();
+            server.runCommand("gamemode spectator @a");
+            server.runCommand("tp @a 0 0 0 0 0");
+            context.waitTicks(10);
+
+            context.getInput().pressKey(48);
+            context.waitTicks(3);
+            check(context.computeOnClient(c -> c.currentScreen != null) && sent.isEmpty(), "0 ohne Namen oeffnet Menue");
+            context.takeScreenshot("menu");
+            String me = context.computeOnClient(c -> { c.currentScreen.close(); FreundWaypoint.config.friend = c.getSession().getUsername(); return FreundWaypoint.config.friend; });
+            context.getInput().pressKey(48);
+            context.waitTicks(20);
+            check(sent.size() == 1 && sent.get(0).equals("msg " + me + " [WP] " + me + " 0 0 0 minecraft:overworld"), "0 sendet sofort " + sent);
+            check(context.computeOnClient(c -> FreundWaypoint.received == null), "eigenes Echo ignoriert");
+            context.takeScreenshot("chat_leer");
+            context.waitTicks(230);
+            check(sent.size() == 1, "gleiche Stelle: nicht nochmal");
+            for (int i = 1; i <= 6; i++) { server.runCommand("tp @a " + i * 30 + " 0 0 0 0"); context.waitTicks(50); }
+            check(sent.size() == 1, "in Bewegung: nichts gesendet");
+            context.waitTicks(170);
+            check(sent.size() == 2 && sent.get(1).endsWith(" 180 0 0 minecraft:overworld"), "nach 10 s neuer Waypoint " + sent);
+            context.getInput().pressKey(48);
+            server.runCommand("tp @a 0 0 0 0 0");
+            context.waitTicks(230);
+            check(sent.size() == 2, "aus: nichts gesendet");
+
+            context.runOnClient(c -> FreundWaypoint.config.friend = "Kumpel1");
+            server.runCommand("tellraw @a \"[Fremder -> dir] [WP] Fremder 5 5 5 minecraft:overworld\"");
+            context.waitTicks(5);
+            check(context.computeOnClient(c -> FreundWaypoint.received == null), "Fremder ignoriert");
+            server.runCommand("fill 39 10 60 41 12 62 minecraft:gold_block");
+            server.runCommand("tellraw @a [{\"text\":\"[Kumpel1 -> dir] \",\"color\":\"red\"},\"[WP] kumpel1 40 10 61 minecraft:overworld\"]");
+            context.waitTicks(10);
+            check(context.computeOnClient(c -> FreundWaypoint.received != null && FreundWaypoint.received.x() == 40), "Freund kommt an");
+            context.takeScreenshot("vorne");
+            server.runCommand("tp @a 0 40 0 -60 30"); context.waitTicks(20); context.takeScreenshot("von_oben");
+            server.runCommand("tp @a 0 0 0 180 0"); context.waitTicks(20); context.takeScreenshot("hinten");
+            server.runCommand("msg @a [WP] Kumpel1 -3000 90 4000 minecraft:overworld");
+            server.runCommand("tp @a 0 0 0 40 0"); context.waitTicks(20);
+            check(context.computeOnClient(c -> FreundWaypoint.received.x() == -3000), "neuer ersetzt alten, per /msg");
+            context.takeScreenshot("weit");
+            server.runCommand("tellraw @a \"[WP] Kumpel1 1 70 2 minecraft:the_nether\""); context.waitTicks(10);
+            context.takeScreenshot("nether");
+        }
+    }
+}

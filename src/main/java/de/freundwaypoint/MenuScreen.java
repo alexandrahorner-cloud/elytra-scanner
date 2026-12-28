@@ -1,0 +1,65 @@
+package de.freundwaypoint;
+
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.text.Text;
+
+/** Menü auf ß. */
+final class MenuScreen extends Screen {
+    private static final int GRAY = 0xFFC8C8C8;
+
+    MenuScreen() {
+        super(Text.literal("Freund-Waypoint"));
+    }
+
+    @Override
+    protected void init() {
+        int left = width / 2 - 100;
+        TextFieldWidget friend = new TextFieldWidget(textRenderer, left, 52, 200, 20, Text.literal("Name des Freundes"));
+        friend.setMaxLength(17);
+        friend.setText(FreundWaypoint.config.friend);
+        friend.setChangedListener(text -> FreundWaypoint.config.friend = text.trim());
+        addDrawableChild(friend);
+        setInitialFocus(friend);
+
+        TextFieldWidget command = new TextFieldWidget(textRenderer, left, 92, 200, 20, Text.literal("Nachricht-Befehl"));
+        command.setMaxLength(60);
+        command.setText(FreundWaypoint.config.command);
+        command.setChangedListener(text -> {
+            if (!text.isBlank()) FreundWaypoint.config.command = text;
+        });
+        addDrawableChild(command);
+
+        addDrawableChild(ButtonWidget.builder(Text.literal("Standort teilen: "
+                + (FreundWaypoint.sharing ? "§aAN" : "§cAUS")), b -> {
+            if (FreundWaypoint.config.friend.isBlank()) return;
+            close();
+            FreundWaypoint.toggle(client);
+        }).dimensions(left, 124, 200, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Markierung löschen"), b -> FreundWaypoint.received = null)
+                .dimensions(left, 148, 98, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Fertig"), b -> close())
+                .dimensions(left + 102, 148, 98, 20).build());
+    }
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        super.render(context, mouseX, mouseY, delta);
+        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 18, 0xFFFFFFFF);
+        context.drawTextWithShadow(textRenderer, "Name deines Freundes:", width / 2 - 100, 41, GRAY);
+        context.drawTextWithShadow(textRenderer, "Nachricht-Befehl (%s = Name):", width / 2 - 100, 81, GRAY);
+    }
+
+    @Override
+    public void close() {
+        FreundWaypoint.config.save();
+        super.close();
+    }
+
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
+}

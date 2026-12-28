@@ -1,5 +1,5 @@
-name: Weitsicht testen
-on: { push: { branches: [weitsicht-test] } }
+name: Freund-Waypoint bauen
+on: { push: { branches: [freund-waypoint] } }
 permissions: { contents: write }
 jobs:
   test:
