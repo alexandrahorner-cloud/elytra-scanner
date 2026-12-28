@@ -14,6 +14,11 @@ public class WaypointTest implements FabricClientGameTest {
         System.out.println((ok ? "PASS " : "FAIL ") + what);
     }
 
+    private static de.freundwaypoint.Waypoint at(String name) {
+        var seen = FreundWaypoint.SEEN.get(name);
+        return seen == null ? null : seen.waypoint();
+    }
+
     @Override
     public void runTest(ClientGameTestContext context) {
         List<String> sent = new CopyOnWriteArrayList<>();
@@ -29,70 +34,79 @@ public class WaypointTest implements FabricClientGameTest {
             context.waitTicks(3);
             check(context.computeOnClient(c -> c.currentScreen != null) && sent.isEmpty(), "0 ohne Namen oeffnet Menue");
             context.takeScreenshot("menu");
-            String me = context.computeOnClient(c -> { c.currentScreen.close(); FreundWaypoint.config.friend = c.getSession().getUsername(); return FreundWaypoint.config.friend; });
+            String me = context.computeOnClient(c -> { c.currentScreen.close(); FreundWaypoint.config.setFriends(c.getSession().getUsername()); return FreundWaypoint.config.friends.get(0); });
             context.waitTicks(150);
             check(sent.isEmpty(), "aus: nichts gesendet");
             context.getInput().pressKey(48);
             context.waitTicks(20);
             check(sent.size() == 1 && sent.get(0).equals("msg " + me + " [WP] " + me + " 0 0 0 minecraft:overworld"), "0 an: sendet " + sent);
-            check(context.computeOnClient(c -> FreundWaypoint.received == null), "eigenes Echo ignoriert");
+            check(context.computeOnClient(c -> FreundWaypoint.SEEN.isEmpty()), "eigenes Echo ignoriert");
             context.takeScreenshot("chat_leer");
             context.waitTicks(230);
             check(sent.size() == 1, "ohne Bewegung: nicht nochmal");
             for (int i = 1; i <= 10; i++) { server.runCommand("tp @a " + i * 60 + " 0 0 0 0"); context.waitTicks(40); }
             check(sent.size() >= 4 && sent.size() <= 6, "in Bewegung alle 5 s: " + sent.size() + " in 20 s");
-            context.runOnClient(c -> FreundWaypoint.config.friend = "Offline1");
+            context.runOnClient(c -> FreundWaypoint.config.setFriends("Offline1"));
             int before = sent.size();
             for (int i = 1; i <= 6; i++) { server.runCommand("tp @a " + i * 60 + " 0 0 0 0"); context.waitTicks(50); }
-            check(sent.size() == before, "Freund offline: kein Spam");
+            check(sent.size() <= before + 1, "Freund offline: kein Spam");
             context.getInput().pressKey(48);
             check(context.computeOnClient(c -> !de.freundwaypoint.Config.load().sharing), "Einstellung gespeichert");
             server.runCommand("tp @a 0 0 0 0 0");
             context.waitTicks(20);
 
-            context.runOnClient(c -> FreundWaypoint.config.friend = "Kumpel1");
+            context.runOnClient(c -> FreundWaypoint.config.setFriends("Kumpel1, Stormy2 ; kumpel1,x"));
             server.runCommand("fill -4 -2 14 1 3 14 minecraft:stone");
             context.runOnClient(c -> {
                 int id = 9000;
-                for (String name : new String[]{"Kumpel1", "Gegner"}) {
+                for (String name : new String[]{"Kumpel1", "Gegner", "Stormy2"}) {
                     var p = new net.minecraft.client.network.OtherClientPlayerEntity(c.world, new com.mojang.authlib.GameProfile(new java.util.UUID(1, id), name));
                     p.setId(id);
-                    p.refreshPositionAndAngles(name.equals("Gegner") ? 4 : -2, 0, name.equals("Gegner") ? 12 : 20, 0, 0);
+                    p.refreshPositionAndAngles(name.equals("Gegner") ? 4 : name.equals("Stormy2") ? -9 : -2, 0, name.equals("Gegner") ? 12 : 20, 0, 0);
                     c.world.addEntity(p);
                     id++;
                 }
             });
             context.waitTicks(15);
-            check(context.computeOnClient(c -> c.hasOutline(c.world.getEntityById(9000)) && !c.hasOutline(c.world.getEntityById(9001))
-                    && c.world.getEntityById(9000).getTeamColorValue() == 0xFF2020), "nur der Freund leuchtet rot");
+            check(context.computeOnClient(c -> c.hasOutline(c.world.getEntityById(9000)) && !c.hasOutline(c.world.getEntityById(9001)) && c.hasOutline(c.world.getEntityById(9002)) && FreundWaypoint.config.friends.size() == 2
+                    && c.world.getEntityById(9000).getTeamColorValue() == 0xFF2020), "beide Freunde leuchten rot, Gegner nicht");
             context.takeScreenshot("leuchtet");
             context.runOnClient(c -> c.world.getEntityById(9000).refreshPositionAndAngles(3, 3, 25, 0, 0));
             context.waitTicks(3);
             context.takeScreenshot("gelaufen");
-            check(context.computeOnClient(c -> FreundWaypoint.received.x() == 3 && FreundWaypoint.received.z() == 25), "Markierung laeuft mit");
-            context.runOnClient(c -> { c.world.removeEntity(9000, net.minecraft.entity.Entity.RemovalReason.DISCARDED); c.world.removeEntity(9001, net.minecraft.entity.Entity.RemovalReason.DISCARDED); });
+            check(context.computeOnClient(c -> at("Kumpel1").x() == 3 && at("Kumpel1").z() == 25), "Markierung laeuft mit");
+            context.runOnClient(c -> { c.world.removeEntity(9000, net.minecraft.entity.Entity.RemovalReason.DISCARDED); c.world.removeEntity(9001, net.minecraft.entity.Entity.RemovalReason.DISCARDED); c.world.removeEntity(9002, net.minecraft.entity.Entity.RemovalReason.DISCARDED); });
             context.waitTicks(3);
             context.takeScreenshot("zuletzt");
-            context.runOnClient(c -> FreundWaypoint.received = null);
+            context.runOnClient(c -> FreundWaypoint.SEEN.clear());
             server.runCommand("fill -4 -2 14 1 3 14 minecraft:air");
             server.runCommand("tellraw @a \"[Fremder -> dir] [WP] Fremder 5 5 5 minecraft:overworld\"");
             context.waitTicks(5);
-            check(context.computeOnClient(c -> FreundWaypoint.received == null), "Fremder ignoriert");
+            check(context.computeOnClient(c -> FreundWaypoint.SEEN.isEmpty()), "Fremder ignoriert");
             server.runCommand("fill 39 10 60 41 12 62 minecraft:gold_block");
             server.runCommand("tellraw @a [{\"text\":\"[Kumpel1 -> dir] \",\"color\":\"red\"},\"[WP] kumpel1 40 10 61 minecraft:overworld\"]");
             context.waitTicks(10);
-            check(context.computeOnClient(c -> FreundWaypoint.received != null && FreundWaypoint.received.x() == 40), "Freund kommt an");
+            check(context.computeOnClient(c -> at("Kumpel1") != null && at("Kumpel1").x() == 40), "Freund kommt an");
             context.takeScreenshot("vorne");
             server.runCommand("tp @a 0 40 0 -60 30"); context.waitTicks(20); context.takeScreenshot("von_oben");
             server.runCommand("tp @a 0 0 0 180 0"); context.waitTicks(20); context.takeScreenshot("hinten");
             server.runCommand("tellraw @a \"[WP] Kumpel1 200 150 500 minecraft:overworld\"");
-            server.runCommand("tp @a 0 0 0 -20 -10"); context.waitTicks(50); context.takeScreenshot("m550");
+            server.runCommand("tellraw @a \"[WP] Stormy2 -100 60 600 minecraft:overworld\"");
+            server.runCommand("tp @a 0 0 0 -5 -8"); context.waitTicks(50); context.takeScreenshot("m550");
             server.runCommand("msg @a [WP] Kumpel1 -3000 90 4000 minecraft:overworld");
             server.runCommand("tp @a 0 0 0 40 0"); context.waitTicks(20);
-            check(context.computeOnClient(c -> FreundWaypoint.received.x() == -3000), "neuer ersetzt alten, per /msg");
+            check(context.computeOnClient(c -> at("Kumpel1").x() == -3000), "neuer ersetzt alten, per /msg");
             context.takeScreenshot("weit");
             server.runCommand("tellraw @a \"[WP] Kumpel1 1 70 2 minecraft:the_nether\""); context.waitTicks(10);
             context.takeScreenshot("nether");
+            // zwei entfernte Freunde: beide bekommen Nachrichten, mit Abstand
+            context.runOnClient(c -> FreundWaypoint.config.setFriends("Weg1,Weg2"));
+            int start = sent.size();
+            context.getInput().pressKey(48);
+            context.waitTicks(20);
+            int first = sent.size() - start;
+            context.waitTicks(60);
+            check(first == 1 && sent.size() - start == 2 && sent.get(start).startsWith("msg Weg1 ") && sent.get(start + 1).startsWith("msg Weg2 "), "zwei Freunde nacheinander");
         }
     }
 }

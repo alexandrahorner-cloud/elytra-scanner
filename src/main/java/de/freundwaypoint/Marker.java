@@ -21,21 +21,31 @@ final class Marker {
 
     static void render(DrawContext context, RenderTickCounter counter) {
         MinecraftClient client = MinecraftClient.getInstance();
-        Waypoint w = FreundWaypoint.received;
-        if (w == null || client.player == null || client.options.hudHidden) return;
+        if (client.player == null || client.options.hudHidden) return;
+        int line = 0; // Freunde in anderen Welten stehen oben untereinander
+        for (var entry : FreundWaypoint.SEEN.entrySet()) {
+            if (FreundWaypoint.config.match(entry.getKey()) == null) continue; // inzwischen ausgetragen
+            if (!draw(context, client, counter, entry.getKey(), entry.getValue(), line)) line++;
+        }
+    }
+
+    /** false, wenn der Freund in einer anderen Welt ist. */
+    private static boolean draw(DrawContext context, MinecraftClient client, RenderTickCounter counter,
+                                String name, FreundWaypoint.Seen seen, int line) {
+        Waypoint w = seen.waypoint();
         int width = context.getScaledWindowWidth(), height = context.getScaledWindowHeight();
 
         if (!w.world().equals(FreundWaypoint.world(client))) {
-            String text = w.name() + " ist in " + w.world().replace("minecraft:", "")
+            String text = name + " ist in " + w.world().replace("minecraft:", "")
                     + ": " + w.x() + " " + w.y() + " " + w.z();
-            label(context, client, text, width / 2, 26);
-            return;
+            label(context, client, text, width / 2, 26 + line * 12);
+            return false;
         }
 
         Camera camera = client.gameRenderer.getCamera();
         Vec3d eye = ((CameraAccessor) camera).freundwaypoint$getPos();
         // sichtbar für das Spiel: flüssig mitlaufen, sonst letzte bekannte Stelle
-        AbstractClientPlayerEntity friend = FreundWaypoint.findFriend(client);
+        AbstractClientPlayerEntity friend = FreundWaypoint.findPlayer(client, name);
         Vec3d at = friend != null ? friend.getLerpedPos(counter.getTickProgress(true)).add(0, friend.getHeight() + 0.8, 0)
                 : new Vec3d(w.x() + 0.5, w.y() + 1.0, w.z() + 0.5);
         // in Kamera-Koordinaten: x rechts, y oben, -z nach vorne
@@ -60,7 +70,7 @@ final class Marker {
         }
         int x = (int) Math.round(width / 2.0 + dx), y = (int) Math.round(height / 2.0 + dy);
 
-        long age = (System.currentTimeMillis() - FreundWaypoint.receivedAt) / 1000;
+        long age = (System.currentTimeMillis() - seen.time()) / 1000;
         int color = age < 40 ? LIVE : OLD;
         for (int i = 0; i <= 5; i++) { // Raute
             context.fill(x - i, y - 6 + i, x + i + 1, y - 5 + i, 0xFF000000);
@@ -71,7 +81,8 @@ final class Marker {
             context.fill(x - i, y + 3 - i, x + i + 1, y + 4 - i, color);
         }
         int distance = (int) Math.round(Math.sqrt(client.player.squaredDistanceTo(w.x() + 0.5, w.y(), w.z() + 0.5)));
-        label(context, client, w.name() + " - " + distance + " m" + (friend != null ? "" : " (vor " + age + " s)"), x, y > 24 ? y - 17 : y + 9);
+        label(context, client, name + " - " + distance + " m" + (friend != null ? "" : " (vor " + age + " s)"), x, y > 24 ? y - 17 : y + 9);
+        return true;
     }
 
     private static void label(DrawContext context, MinecraftClient client, String text, int x, int y) {
