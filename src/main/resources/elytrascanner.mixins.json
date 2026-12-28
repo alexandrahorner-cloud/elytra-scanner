@@ -2,6 +2,12 @@
   "required": true,
   "package": "de.elytrascanner.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["FogRendererMixin"],
+  "client": [
+    "ChunkRenderingDataPreparerMixin",
+    "FogRendererMixin",
+    "RenderableChunksMixin",
+    "SodiumOcclusionCullerMixin",
+    "SodiumTraversableTreeMixin"
+  ],
   "injectors": { "defaultRequire": 1 }
 }
