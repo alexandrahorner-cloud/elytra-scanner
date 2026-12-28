@@ -12,6 +12,6 @@ public class EntityMixin {
     @ModifyReturnValue(method = "getTeamColorValue", at = @At("RETURN"))
     private int freundwaypoint$color(int color) {
         if (!FreundWaypoint.isGlowing((Entity) (Object) this)) return color;
-        return FreundWaypoint.config.style(FreundWaypoint.friendName((Entity) (Object) this)).color.rgb;
+        return FreundWaypoint.config.style(FreundWaypoint.friendName((Entity) (Object) this)).glowColor;
     }
 }

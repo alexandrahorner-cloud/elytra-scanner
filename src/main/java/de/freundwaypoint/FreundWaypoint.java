@@ -122,7 +122,7 @@ public final class FreundWaypoint implements ClientModInitializer {
 
     public static boolean isGlowing(Entity entity) {
         String name = friendName(entity);
-        return name != null && config.style(name).mode != Config.Mode.WAYPOINT;
+        return name != null && config.style(name).glow;
     }
 
     /** Eingetragener Name dieses Spielers oder null. */

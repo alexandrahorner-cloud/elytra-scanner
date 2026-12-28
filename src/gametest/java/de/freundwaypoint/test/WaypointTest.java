@@ -14,6 +14,19 @@ public class WaypointTest implements FabricClientGameTest {
         System.out.println((ok ? "PASS " : "FAIL ") + what);
     }
 
+    /** Klickt im Menü auf eine Fläche. */
+    private static void click(ClientGameTestContext context, String id) {
+        double[] p = context.computeOnClient(c -> {
+            double[] m = ((de.freundwaypoint.MenuScreen) c.currentScreen).center(id);
+            double f = c.getWindow().getScaleFactor();
+            return new double[]{m[0] * f, m[1] * f};
+        });
+        context.getInput().setCursorPos(p[0], p[1]);
+        context.waitTick();
+        context.getInput().pressMouse(0);
+        context.waitTicks(8);
+    }
+
     private static de.freundwaypoint.Waypoint at(String name) {
         var seen = FreundWaypoint.SEEN.get(name);
         return seen == null ? null : seen.waypoint();
@@ -81,27 +94,40 @@ public class WaypointTest implements FabricClientGameTest {
             context.takeScreenshot("leuchtet");
             context.getInput().pressKey(45);
             context.waitTicks(3);
+            click(context, "field-name");
             context.getInput().typeChars("Dritter3");
-            context.clickScreenButton("Hinzufügen");
             context.waitTicks(3);
+            click(context, "add");
             check(context.computeOnClient(c -> FreundWaypoint.config.friends.toString().equals("[Kumpel1, Stormy2, Dritter3]")), "Name im Menue eintragen");
-            context.runOnClient(c -> {
-                FreundWaypoint.config.style("Kumpel1").mode = de.freundwaypoint.Config.Mode.GLOW;
-                FreundWaypoint.config.style("Kumpel1").color = de.freundwaypoint.Config.Color.BLUE;
-                FreundWaypoint.config.style("Stormy2").mode = de.freundwaypoint.Config.Mode.WAYPOINT;
-                FreundWaypoint.config.size = 200;
-                c.currentScreen.close();
-            });
-            context.getInput().pressKey(45);
+            click(context, "friend0");
+            context.takeScreenshot("neu_freund");
+            click(context, "toggle-waypoint");
+            click(context, "color-glow");
+            context.takeScreenshot("neu_raster");
+            click(context, "colors");
+            int raster = context.computeOnClient(c -> FreundWaypoint.config.style("Kumpel1").glowColor);
+            click(context, "spectrum");
+            context.getInput().setCursorPos(0, 0);
             context.waitTicks(3);
-            context.takeScreenshot("menu_neu");
-            context.runOnClient(c -> c.currentScreen.close());
+            context.takeScreenshot("neu_spektrum");
+            click(context, "colors");
+            int spektrum = context.computeOnClient(c -> FreundWaypoint.config.style("Kumpel1").glowColor);
+            check(raster != 0xFFFFFF && spektrum != raster, "Farbe waehlen: " + Integer.toHexString(raster) + " " + Integer.toHexString(spektrum));
+            click(context, "back");
+            click(context, "friend1");
+            click(context, "toggle-glow");
+            click(context, "settings");
+            click(context, "size");
+            check(context.computeOnClient(c -> FreundWaypoint.config.size) == 180, "Groesse einstellen");
+            context.takeScreenshot("neu_einstellungen");
+            context.runOnClient(c -> { FreundWaypoint.config.style("Kumpel1").glowColor = 0xBF5AF2; FreundWaypoint.config.style("Stormy2").waypointColor = 0xFF9F0A; });
+            click(context, "done");
             context.waitTicks(3);
             context.takeScreenshot("arten");
-            check(context.computeOnClient(c -> c.hasOutline(c.world.getEntityById(9000)) && c.world.getEntityById(9000).getTeamColorValue() == 0x3C7BFF
-                    && !c.hasOutline(c.world.getEntityById(9002))), "Leuchten blau und nur Waypoint");
-            check(context.computeOnClient(c -> { var l = de.freundwaypoint.Config.load(); return l.size == 200 && l.style("Kumpel1").color == de.freundwaypoint.Config.Color.BLUE; }), "Aussehen gespeichert");
-            context.runOnClient(c -> { FreundWaypoint.config.style("Kumpel1").mode = de.freundwaypoint.Config.Mode.BOTH; });
+            check(context.computeOnClient(c -> c.currentScreen == null && c.hasOutline(c.world.getEntityById(9000)) && c.world.getEntityById(9000).getTeamColorValue() == 0xBF5AF2
+                    && !c.hasOutline(c.world.getEntityById(9002))), "eigene Farben, nur Leuchten und nur Waypoint");
+            check(context.computeOnClient(c -> { var l = de.freundwaypoint.Config.load(); return l.size == 180 && l.style("Kumpel1").glowColor == 0xBF5AF2 && !l.style("Kumpel1").waypoint; }), "Aussehen gespeichert");
+            context.runOnClient(c -> FreundWaypoint.config.style("Kumpel1").waypoint = true);
             context.runOnClient(c -> c.world.getEntityById(9000).refreshPositionAndAngles(3, 3, 25, 0, 0));
             context.waitTicks(3);
             context.takeScreenshot("gelaufen");
@@ -161,7 +187,8 @@ public class WaypointTest implements FabricClientGameTest {
             context.getInput().pressKey(45);
             context.waitTicks(5);
             context.takeScreenshot("menu_anfrage");
-            context.clickScreenButton("§aEchterName annehmen (ihr seht euch beide)");
+            click(context, "accept");
+            context.runOnClient(c -> c.currentScreen.close());
             context.waitTicks(5);
             server.runCommand("tellraw @a \"[WP] EchterName 3 0 14 minecraft:overworld 9100\"");
             context.waitTicks(70);

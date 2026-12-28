@@ -18,32 +18,29 @@ public final class Config {
     static final int MAX_FRIENDS = 10;
     static final int MIN_SIZE = 50, MAX_SIZE = 300;
 
-    public enum Mode {
-        BOTH("Beides"), WAYPOINT("Nur Waypoint"), GLOW("Nur Leuchten");
-
-        final String label;
-
-        Mode(String label) {
-            this.label = label;
-        }
-    }
-
-    public enum Color {
-        WHITE("§fWeiß", 0xFFFFFF), BLUE("§9Blau", 0x3C7BFF), RED("§cRot", 0xFF2020);
-
-        final String label;
-        public final int rgb;
-
-        Color(String label, int rgb) {
-            this.label = label;
-            this.rgb = rgb;
-        }
-    }
-
-    /** Aussehen eines Spielers. */
+    /** Aussehen eines Spielers, Farben als RGB. */
     public static final class Style {
-        public Mode mode = Mode.BOTH;
-        public Color color = Color.WHITE;
+        public boolean waypoint = true;
+        public boolean glow = true;
+        public int waypointColor = 0xFFFFFF;
+        public int glowColor = 0xFFFFFF;
+
+        // Version 1.5 und 1.6, werden übernommen
+        private String mode;
+        private String color;
+
+        private void migrate() {
+            if (mode != null) {
+                waypoint = !mode.equals("GLOW");
+                glow = !mode.equals("WAYPOINT");
+            }
+            if (color != null) {
+                waypointColor = color.equals("BLUE") ? 0x3C7BFF : color.equals("RED") ? 0xFF2020 : 0xFFFFFF;
+                glowColor = waypointColor;
+            }
+            mode = null;
+            color = null;
+        }
     }
 
     private Map<String, Style> styles = new HashMap<>();
@@ -68,6 +65,8 @@ public final class Config {
         }
         if (config == null) config = new Config();
         if (config.styles == null) config.styles = new HashMap<>();
+        config.styles.values().removeIf(style -> style == null);
+        config.styles.values().forEach(Style::migrate);
         config.interval = Math.clamp(config.interval, 1, 10);
         config.size = Math.clamp(config.size, MIN_SIZE, MAX_SIZE);
         List<String> names = config.friends == null ? List.of() : config.friends;
@@ -105,10 +104,7 @@ public final class Config {
     }
 
     public Style style(String name) {
-        Style style = styles.computeIfAbsent(name, n -> new Style());
-        if (style.mode == null) style.mode = Mode.BOTH;
-        if (style.color == null) style.color = Color.WHITE;
-        return style;
+        return styles.computeIfAbsent(name, n -> new Style());
     }
 
     /** Eingetragener Name in der eigenen Schreibweise oder null. */

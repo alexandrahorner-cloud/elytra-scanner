@@ -13,7 +13,7 @@ import org.joml.Vector3f;
 
 /** Zeichnet die Markierung dort auf den Bildschirm, wo der Freund ist, auch durch Wände und über jede Entfernung. */
 final class Marker {
-    private static final int EDGE = 24;
+    private static final int EDGE = 30;
 
     private Marker() { }
 
@@ -23,7 +23,7 @@ final class Marker {
         int line = 0; // Freunde in anderen Welten stehen oben untereinander
         for (var entry : FreundWaypoint.SEEN.entrySet()) {
             if (FreundWaypoint.config.match(entry.getKey()) == null) continue; // inzwischen ausgetragen
-            if (FreundWaypoint.config.style(entry.getKey()).mode == Config.Mode.GLOW) continue;
+            if (!FreundWaypoint.config.style(entry.getKey()).waypoint) continue;
             if (!draw(context, client, counter, entry.getKey(), entry.getValue(), line)) line++;
         }
     }
@@ -37,7 +37,7 @@ final class Marker {
         if (!w.world().equals(FreundWaypoint.world(client))) {
             String text = name + " ist in " + w.world().replace("minecraft:", "")
                     + ": " + w.x() + " " + w.y() + " " + w.z();
-            label(context, client, text, width / 2, 26 + line * 12, 1.0f);
+            pill(context, text, "", width / 2.0, 30 + line * 18, 1);
             return false;
         }
 
@@ -69,38 +69,37 @@ final class Marker {
             dx /= over;
             dy /= over;
         }
-        int x = (int) Math.round(width / 2.0 + dx), y = (int) Math.round(height / 2.0 + dy);
+        double x = width / 2.0 + dx, y = height / 2.0 + dy;
 
+        // Nadel: die Spitze zeigt auf den Kopf
         long age = (System.currentTimeMillis() - seen.time()) / 1000;
-        int rgb = FreundWaypoint.config.style(name).color.rgb;
-        int color = 0xFF000000 | (age < 40 ? rgb : (rgb >> 1) & 0x7F7F7F); // alte Position: dunkler
+        int rgb = FreundWaypoint.config.style(name).waypointColor;
+        boolean old = age >= 40;
+        int color = 0xFF000000 | (old ? (rgb >> 1) & 0x7F7F7F : rgb); // alte Position: dunkler
+        int ring = old ? 0xFFB0B0B0 : 0xFFFFFFFF;
+        double r = 8 * size, cy = y - 12 * size;
+        Ui.dot(context, x, cy + size, r + size, 0x40000000);
+        Ui.tip(context, x, cy + r - 1.2 * size, 7 * size, 5 * size, ring);
+        Ui.dot(context, x, cy, r, ring);
+        Ui.dot(context, x, cy, 6.4 * size, color);
+        String letter = name.replace(".", "").substring(0, 1).toUpperCase();
+        Ui.text(context, letter, x - Ui.width(letter, Ui.Face.BOLD) * size / 2, cy, Ui.Face.BOLD,
+                Ui.bright(color) ? 0xFF1C1C1F : 0xFFFFFFFF, size);
 
-        context.getMatrices().pushMatrix();
-        context.getMatrices().translate(x, y);
-        context.getMatrices().scale(size, size);
-        for (int i = 0; i <= 5; i++) { // Raute
-            context.fill(-i, -6 + i, i + 1, -5 + i, 0xFF000000);
-            context.fill(-i, 5 - i, i + 1, 6 - i, 0xFF000000);
-        }
-        for (int i = 0; i <= 3; i++) {
-            context.fill(-i, -4 + i, i + 1, -3 + i, color);
-            context.fill(-i, 3 - i, i + 1, 4 - i, color);
-        }
-        context.getMatrices().popMatrix();
-
-        int distance = (int) Math.round(Math.sqrt(client.player.squaredDistanceTo(friend != null ? friend.getLerpedPos(1.0f) : seen.position())));
-        label(context, client, name + " - " + distance + " m" + (friend != null || age < 10 ? "" : " (vor " + age + " s)"), x, y > 24 * size ? Math.round(y - 17 * size) : Math.round(y + 9 * size), size);
+        double distance = Math.sqrt(client.player.squaredDistanceTo(friend != null ? friend.getLerpedPos(1.0f) : seen.position()));
+        String info = Math.round(distance) + " m" + (friend != null || age < 10 ? "" : ", vor " + age + " s");
+        double above = cy - r - 11 * size;
+        pill(context, name, info, x, above > 9 * size ? above : y + 11 * size, size);
         return true;
     }
 
-    private static void label(DrawContext context, MinecraftClient client, String text, int x, int y, float size) {
-        int w = client.textRenderer.getWidth(text);
-        float left = Math.max(2, Math.min(x - w * size / 2, context.getScaledWindowWidth() - w * size - 2));
-        context.getMatrices().pushMatrix();
-        context.getMatrices().translate(left, y);
-        context.getMatrices().scale(size, size);
-        context.fill(-2, -1, w + 1, 9, 0x90000000);
-        context.drawTextWithShadow(client.textRenderer, text, 0, 0, 0xFFFFFFFF);
-        context.getMatrices().popMatrix();
+    private static void pill(DrawContext context, String name, String info, double cx, double cy, double size) {
+        double nameWidth = Ui.width(name, Ui.Face.BOLD) * size;
+        double infoWidth = info.isEmpty() ? 0 : Ui.width(info, Ui.Face.BODY) * size + 5 * size;
+        double w = nameWidth + infoWidth + 14 * size, h = 15 * size;
+        double left = Math.max(2, Math.min(cx - w / 2, context.getScaledWindowWidth() - w - 2));
+        Ui.round(context, left, cy - h / 2, w, h, h / 2, 0xC01C1C1F);
+        Ui.text(context, name, left + 7 * size, cy, Ui.Face.BOLD, 0xFFFFFFFF, size);
+        if (!info.isEmpty()) Ui.text(context, info, left + 7 * size + nameWidth + 5 * size, cy, Ui.Face.BODY, 0xFFC7C7CC, size);
     }
 }
