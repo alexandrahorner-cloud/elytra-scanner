@@ -39,7 +39,7 @@ public class WaypointTest implements FabricClientGameTest {
             check(sent.isEmpty(), "aus: nichts gesendet");
             context.getInput().pressKey(48);
             context.waitTicks(20);
-            check(sent.size() == 1 && sent.get(0).equals("msg " + me + " [WP] " + me + " 0 0 0 minecraft:overworld"), "0 an: sendet " + sent);
+            check(sent.size() == 1 && sent.get(0).matches("msg " + me + " \\[WP] " + me + " 0 0 0 minecraft:overworld \\d+"), "0 an: sendet " + sent);
             check(context.computeOnClient(c -> FreundWaypoint.SEEN.isEmpty()), "eigenes Echo ignoriert");
             context.takeScreenshot("chat_leer");
             context.waitTicks(230);
@@ -99,6 +99,37 @@ public class WaypointTest implements FabricClientGameTest {
             context.takeScreenshot("weit");
             server.runCommand("tellraw @a \"[WP] Kumpel1 1 70 2 minecraft:the_nether\""); context.waitTicks(10);
             context.takeScreenshot("nether");
+            // Anfrage von einem Unbekannten, der auf dem Server anders heisst
+            context.runOnClient(c -> { FreundWaypoint.SEEN.clear(); FreundWaypoint.config.setFriends(""); FreundWaypoint.request = null; });
+            server.runCommand("tp @a 0 0 0 0 0");
+            context.waitTicks(10);
+            context.runOnClient(c -> {
+                for (int id : new int[]{9100, 9101}) {
+                    var p = new net.minecraft.client.network.OtherClientPlayerEntity(c.world, new com.mojang.authlib.GameProfile(new java.util.UUID(2, id), id == 9100 ? "KingNick" : "Gegner"));
+                    p.setId(id);
+                    p.refreshPositionAndAngles(id == 9100 ? 3 : -3, 0, 14, 0, 0);
+                    c.world.addEntity(p);
+                }
+            });
+            server.runCommand("tellraw @a \"[WP] EchterName 3 0 14 minecraft:overworld 9100\"");
+            context.waitTicks(5);
+            check(context.computeOnClient(c -> "EchterName".equals(FreundWaypoint.request) && FreundWaypoint.SEEN.isEmpty() && !c.hasOutline(c.world.getEntityById(9100))), "Unbekannter: erst nachfragen");
+            context.takeScreenshot("anfrage");
+            int vorher = sent.size();
+            context.getInput().pressKey(45);
+            context.waitTicks(5);
+            context.takeScreenshot("menu_anfrage");
+            context.clickScreenButton("§aEchterName annehmen (ihr seht euch beide)");
+            context.waitTicks(5);
+            server.runCommand("tellraw @a \"[WP] EchterName 3 0 14 minecraft:overworld 9100\"");
+            context.waitTicks(70);
+            check(context.computeOnClient(c -> c.hasOutline(c.world.getEntityById(9100)) && !c.hasOutline(c.world.getEntityById(9101))), "Nickname erkannt, Gegner leuchtet nicht");
+            check(sent.size() > vorher && sent.get(vorher).startsWith("msg EchterName [WP] "), "schickt eigenen Standort zurueck");
+            int nah = sent.size();
+            context.takeScreenshot("nick");
+            for (int i = 1; i <= 6; i++) { server.runCommand("tp @a 0 0 " + -i * 8 + " 0 0"); context.waitTicks(50); }
+            check(sent.size() - nah <= 2, "in der Naehe kaum Nachrichten: " + (sent.size() - nah));
+            context.runOnClient(c -> { for (int id : new int[]{9100, 9101}) c.world.removeEntity(id, net.minecraft.entity.Entity.RemovalReason.DISCARDED); FreundWaypoint.config.sharing = false; });
             // zwei entfernte Freunde: beide bekommen Nachrichten, mit Abstand
             context.runOnClient(c -> FreundWaypoint.config.setFriends("Weg1,Weg2"));
             int start = sent.size();

@@ -41,6 +41,12 @@ final class MenuScreen extends Screen {
         }).dimensions(left, 124, 200, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Marker weg"), b -> FreundWaypoint.SEEN.clear())
                 .dimensions(left, 148, 98, 20).build());
+        if (FreundWaypoint.request != null) {
+            addDrawableChild(ButtonWidget.builder(Text.literal("§a" + FreundWaypoint.request + " annehmen (ihr seht euch beide)"), b -> {
+                FreundWaypoint.accept();
+                close();
+            }).dimensions(left - 20, 174, 240, 20).build());
+        }
         addDrawableChild(ButtonWidget.builder(Text.literal("Fertig"), b -> close())
                 .dimensions(left + 102, 148, 98, 20).build());
     }
@@ -48,7 +54,9 @@ final class MenuScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 18, 0xFFFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 16, 0xFFFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer, Text.literal("Dein Name: " + client.getSession().getUsername()),
+                width / 2, 29, GRAY);
         context.drawTextWithShadow(textRenderer, "Wer soll rot leuchten? (mit Komma)", width / 2 - 100, 41, GRAY);
         context.drawTextWithShadow(textRenderer, "Nachricht-Befehl (%s = Name):", width / 2 - 100, 81, GRAY);
     }

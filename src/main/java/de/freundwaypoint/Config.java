@@ -57,6 +57,10 @@ public final class Config {
         friends = names;
     }
 
+    void addFriend(String name) {
+        setFriends(name + "," + String.join(",", friends));
+    }
+
     /** Eingetragener Name in der eigenen Schreibweise oder null. */
     String match(String name) {
         for (String f : friends) if (f.equalsIgnoreCase(name)) return f;

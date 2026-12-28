@@ -21,6 +21,7 @@ import org.slf4j.LoggerFactory;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /** Lässt die eingetragenen Freunde rot leuchten und zeigt Markierungen, die live mitlaufen. */
 public final class FreundWaypoint implements ClientModInitializer {
@@ -38,13 +39,20 @@ public final class FreundWaypoint implements ClientModInitializer {
     /** Letzte bekannte Position je Freund. */
     public static final Map<String, Seen> SEEN = new LinkedHashMap<>();
 
+    /** Jemand, der seinen Standort schickt, aber noch nicht eingetragen ist. */
+    public static String request;
+
+    /** Spieler, die auf dem Server anders heißen (Nickname): UUID -> eingetragener Name. */
+    private static final Map<UUID, String> NICKS = new HashMap<>();
+    private static final double NICK_RANGE = 64.0;
+
     private static final Map<String, Sent> SENT = new HashMap<>();
     private static long ticks;
     private static long lastMessage;
 
     public record Seen(Waypoint waypoint, long time) { }
 
-    private record Sent(Waypoint waypoint, long tick) { }
+    private record Sent(Waypoint waypoint, long tick, boolean near) { }
 
     @Override
     public void onInitializeClient() {
@@ -59,11 +67,11 @@ public final class FreundWaypoint implements ClientModInitializer {
             if (client.player == null) return;
             ticks++;
             // Position merken, damit die Markierung bleibt, wenn der Server jemanden nicht mehr schickt
+            findNicknames(client);
             for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
-                if (!isFriend(player)) continue;
-                String name = config.match(player.getGameProfile().name());
-                SEEN.put(name, new Seen(new Waypoint(name, player.getBlockX(), player.getBlockY(),
-                        player.getBlockZ(), world(client)), System.currentTimeMillis()));
+                String name = friendName(player);
+                if (name != null) SEEN.put(name, new Seen(new Waypoint(name, player.getBlockX(), player.getBlockY(),
+                        player.getBlockZ(), world(client), player.getId()), System.currentTimeMillis()));
             }
             while (share.wasPressed()) toggle(client);
             while (menu.wasPressed()) client.setScreen(new MenuScreen());
@@ -77,22 +85,54 @@ public final class FreundWaypoint implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             SEEN.clear();
             SENT.clear();
+            NICKS.clear();
+            request = null;
             lastMessage = ticks + 60; // nach dem Beitreten kurz warten
         });
         HudElementRegistry.addLast(Identifier.of("freundwaypoint", "marker"), Marker::render);
     }
 
     public static boolean isFriend(Entity entity) {
-        return config != null && entity instanceof PlayerEntity player
-                && entity != MinecraftClient.getInstance().player
-                && config.match(player.getGameProfile().name()) != null;
+        return friendName(entity) != null;
+    }
+
+    /** Eingetragener Name dieses Spielers oder null. */
+    private static String friendName(Entity entity) {
+        if (config == null || !(entity instanceof PlayerEntity player)
+                || entity == MinecraftClient.getInstance().player) return null;
+        String name = config.match(player.getGameProfile().name());
+        if (name != null) return name;
+        String nick = NICKS.get(player.getUuid());
+        return nick == null ? null : config.match(nick);
     }
 
     static AbstractClientPlayerEntity findPlayer(MinecraftClient client, String name) {
         for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
-            if (player != client.player && player.getGameProfile().name().equalsIgnoreCase(name)) return player;
+            if (name.equals(friendName(player))) return player;
         }
         return null;
+    }
+
+    /** Heißt ein Freund auf dem Server anders, wird er über seine Spielernummer und Position erkannt. */
+    private static void findNicknames(MinecraftClient client) {
+        for (var entry : SEEN.entrySet()) {
+            Waypoint w = entry.getValue().waypoint();
+            if (w.id() < 0 || !w.world().equals(world(client)) || config.match(entry.getKey()) == null) continue;
+            if (client.world.getEntityById(w.id()) instanceof AbstractClientPlayerEntity player && player != client.player
+                    && friendName(player) == null
+                    && player.squaredDistanceTo(w.x(), w.y(), w.z()) < NICK_RANGE * NICK_RANGE
+                    && findPlayer(client, entry.getKey()) == null) {
+                NICKS.put(player.getUuid(), entry.getKey());
+            }
+        }
+    }
+
+    /** Anfrage annehmen: eintragen und den eigenen Standort zurückschicken. */
+    static void accept() {
+        config.addFriend(request);
+        config.sharing = true;
+        config.save();
+        request = null;
     }
 
     static void toggle(MinecraftClient client) {
@@ -109,19 +149,21 @@ public final class FreundWaypoint implements ClientModInitializer {
     private static void shareWithFriends(MinecraftClient client) {
         if (ticks - lastMessage < GAP_TICKS) return;
         Waypoint here = new Waypoint(client.getSession().getUsername(), client.player.getBlockX(),
-                client.player.getBlockY(), client.player.getBlockZ(), world(client));
+                client.player.getBlockY(), client.player.getBlockZ(), world(client), client.player.getId());
         String next = null;
         long oldest = Long.MAX_VALUE;
         for (String friend : config.friends) {
-            // Sieht man sich gegenseitig, schickt der Server die Position schon selbst
-            if (findPlayer(client, friend) != null) continue;
+            // In der Nähe läuft die Markierung über den Server, dann reicht ab und zu ein Lebenszeichen
+            boolean near = findPlayer(client, friend) != null;
             Sent sent = SENT.get(friend);
             long at = sent == null ? Long.MIN_VALUE : sent.tick();
             if (sent != null) {
                 long age = ticks - at;
                 boolean online = client.player.networkHandler.getPlayerListEntry(friend) != null;
                 if (age < (online ? SEND_TICKS : OFFLINE_TICKS)) continue;
-                if (age < REFRESH_TICKS && !moved(sent.waypoint(), here)) continue;
+                boolean changed = near != sent.near() || here.id() != sent.waypoint().id()
+                        || !near && moved(sent.waypoint(), here);
+                if (age < REFRESH_TICKS && !changed) continue;
             }
             if (next == null || at < oldest) { // wer am längsten wartet, ist dran
                 next = friend;
@@ -129,7 +171,7 @@ public final class FreundWaypoint implements ClientModInitializer {
             }
         }
         if (next == null) return;
-        SENT.put(next, new Sent(here, ticks));
+        SENT.put(next, new Sent(here, ticks, findPlayer(client, next) != null));
         lastMessage = ticks;
         client.player.networkHandler.sendChatCommand(config.line(next, here.text()));
     }
@@ -151,7 +193,14 @@ public final class FreundWaypoint implements ClientModInitializer {
         MinecraftClient client = MinecraftClient.getInstance();
         if (waypoint.name().equalsIgnoreCase(client.getSession().getUsername())) return true; // eigenes Echo
         String name = config.match(waypoint.name());
-        if (name == null) return false; // nur von eingetragenen Freunden
+        if (name == null) { // noch nicht eingetragen: nachfragen statt einfach anzeigen
+            if (!waypoint.name().equalsIgnoreCase(request)) {
+                request = waypoint.name();
+                if (client.player != null) client.player.sendMessage(Text.literal("§c[Freund-Waypoint] §f" + request
+                        + " will dir zeigen, wo er ist. Drück ß und klick auf Annehmen."), false);
+            }
+            return true;
+        }
         if (!SEEN.containsKey(name)) info(client, "§c" + name + " ist jetzt markiert");
         SEEN.put(name, new Seen(waypoint, System.currentTimeMillis()));
         return true;
