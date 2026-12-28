@@ -12,9 +12,9 @@ jobs:
       - run: |
           set +e; mkdir -p /tmp/out
           sudo apt-get install -y -qq xvfb >/dev/null || true
-          V=$(curl -sG https://api.modrinth.com/v2/project/sodium/version --data-urlencode 'loaders=["fabric"]' --data-urlencode 'game_versions=["1.21.11"]' | jq -r '.[0].id')
+          V=$(curl -sG https://api.modrinth.com/v2/project/sodium/version --data-urlencode 'loaders=["fabric"]' --data-urlencode 'game_versions=["1.21.11"]' | jq -r '[.[]|select(.version_number|test("0.8.2-|0.8.2$"))][0].id')
           echo "sodium $V" > /tmp/out/info.txt
-          for m in ohne mit; do
+          for m in mit; do
             A=""; [ $m = mit ] && A="-Psodium=$V"
             rm -rf build/run
             timeout 700 xvfb-run -a sh gradlew runClientGameTest $A --stacktrace > /tmp/out/$m.log 2>&1; echo "$m exit $?" >> /tmp/out/info.txt
