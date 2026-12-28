@@ -16,8 +16,8 @@ public class WeitsichtTest implements FabricClientGameTest {
             world.getServer().runCommand("fill -12 250 -12 12 250 12 minecraft:gold_block");
             for (int clouds : new int[]{128, 2}) for (int chunks : new int[]{32, 70, 100}) {
                 context.runOnClient(c -> { c.options.getViewDistance().setValue(10); c.options.getCloudRenderDistance().setValue(clouds); c.options.hudHidden = true;
-                    ElytraScannerClient.config.viewChunks = chunks; ElytraScannerClient.config.viewEnabled = true; });
-                world.getServer().runCommand("tp @a 0 940 0 0 90");
+                    ElytraScannerClient.config.viewChunks = chunks; ElytraScannerClient.config.viewEnabled = true; c.worldRenderer.scheduleTerrainUpdate(); });
+                world.getServer().runCommand("tp @a 0 1000 0 0 90");
                 context.waitTicks(120);
                 context.takeScreenshot("w" + clouds + "_c" + chunks);
             }

@@ -5,6 +5,7 @@
   "client": [
     "ChunkRenderingDataPreparerMixin",
     "FogRendererMixin",
+    "GameRendererMixin",
     "RenderableChunksMixin",
     "SodiumOcclusionCullerMixin",
     "SodiumTraversableTreeMixin"

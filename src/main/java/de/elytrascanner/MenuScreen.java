@@ -58,7 +58,8 @@ final class MenuScreen extends Screen {
 
             @Override
             protected void updateMessage() {
-                setMessage(Text.literal("Sichtweite hoch/runter: " + config.viewChunks + " Chunks"));
+                setMessage(Text.literal("Sichtweite hoch/runter: " + config.viewChunks + " Chunks ("
+                        + config.viewChunks * 16 + " Blöcke)"));
             }
 
             @Override
@@ -89,6 +90,8 @@ final class MenuScreen extends Screen {
     @Override
     public void close() {
         config.save();
+        // Sichtbare Chunks neu suchen, sonst gilt die neue Weite erst nach dem Weiterfliegen
+        if (client.world != null) client.worldRenderer.scheduleTerrainUpdate();
         super.close();
     }
 

@@ -58,7 +58,7 @@ public class FogRendererMixin {
     // Nur normale Luft anpassen, Wasser, Lava, Nether und Blindheit bleiben unverändert
     private static float queuebot$start(float start, float end) {
         // Dunst erst spät beginnen lassen, sonst wirkt der Boden von oben milchig
-        return end >= 512.0f ? Math.max(start, Weitsicht.blocks() * 0.6f) : start;
+        return end >= 512.0f ? Math.max(start, Weitsicht.blocks() * 0.85f) : start;
     }
 
     private static float queuebot$end(float end) {
