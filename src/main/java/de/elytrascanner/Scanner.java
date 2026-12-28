@@ -26,6 +26,7 @@ final class Scanner {
 
     // Antwort auf /rtpqueue, wenn man dadurch aus der Queue geflogen statt beigetreten ist
     private static final Pattern LEFT_QUEUE = Pattern.compile("(queue|warteschlange|suche).*(verlassen|abgebrochen|entfernt|beendet|left)");
+    private static final Pattern JOINED_QUEUE = Pattern.compile("(queue|warteschlange|suche).*(beigetreten|betreten|gestartet|joined)");
     private static final int RETRY_TICKS = 1800;    // RTP-Modus: so lange auf einen Gegner warten, dann neu anstellen
     private static final int REPLY_TICKS = 60;      // so lange gilt eine Meldung als Antwort auf /rtpqueue
     private static final int SHOT_TICKS = 25;       // höchstens so lange auf das Discord-Bild warten
@@ -179,10 +180,18 @@ final class Scanner {
             }
             return;
         }
-        if (state != State.WAIT_NAME) return;
+        // Das Verlassen hat stattdessen neu angestellt: dann nicht noch einmal senden, das ginge wieder raus
+        boolean again = Leave.hunt && state == State.SEND_QUEUE;
+        if (again && JOINED_QUEUE.matcher(plain(message)).find()) {
+            choiceClicked = false;
+            settled = 0;
+            setState(State.WAIT_NAME);
+            return;
+        }
+        if (state != State.WAIT_NAME && !again) return;
 
         // /rtpqueue schaltet um: kam statt "beigetreten" ein "verlassen", gleich noch einmal senden
-        if (Leave.hunt && waited() <= REPLY_TICKS && rejoins < 3 && LEFT_QUEUE.matcher(plain(message)).find()) {
+        if (Leave.hunt && !again && waited() <= REPLY_TICKS && rejoins < 3 && LEFT_QUEUE.matcher(plain(message)).find()) {
             rejoins++;
             setState(State.SEND_QUEUE);
             return;
