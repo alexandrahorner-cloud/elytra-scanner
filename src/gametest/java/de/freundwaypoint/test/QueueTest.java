@@ -79,7 +79,10 @@ public class QueueTest implements FabricClientGameTest {
             context.takeScreenshot("discord");
             click(context, "nav-view");
             click(context, "sight");
+            context.runOnClient(c -> c.options.getViewDistance().setValue(16));
+            click(context, "save-ram");
             context.takeScreenshot("sicht");
+            check(context.computeOnClient(c -> c.options.getViewDistance().getValue()) == 8, "RAM sparen");
             check(context.computeOnClient(c -> ElytraScannerClient.config.viewBlocks) == 550, "Weitsicht");
 
             click(context, "nav-friends");

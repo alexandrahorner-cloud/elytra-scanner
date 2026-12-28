@@ -647,6 +647,7 @@ public class MenuScreen extends Screen {
         config.save();
         PAGES.forEach(Page::closed);
         super.close();
+        Ui.free();
     }
 
     @Override
