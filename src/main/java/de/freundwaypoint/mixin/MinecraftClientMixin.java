@@ -7,11 +7,11 @@ import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Der eingetragene Freund leuchtet immer. */
+/** Eingetragene Freunde leuchten, wenn es so eingestellt ist. */
 @Mixin(MinecraftClient.class)
 public class MinecraftClientMixin {
     @ModifyReturnValue(method = "hasOutline", at = @At("RETURN"))
     private boolean freundwaypoint$glow(boolean outline, Entity entity) {
-        return outline || FreundWaypoint.isFriend(entity);
+        return outline || FreundWaypoint.isGlowing(entity);
     }
 }

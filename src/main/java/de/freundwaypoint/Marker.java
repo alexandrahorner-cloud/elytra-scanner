@@ -14,8 +14,6 @@ import org.joml.Vector3f;
 /** Zeichnet die Markierung dort auf den Bildschirm, wo der Freund ist, auch durch Wände und über jede Entfernung. */
 final class Marker {
     private static final int EDGE = 24;
-    private static final int LIVE = 0xFFFF2020;
-    private static final int OLD = 0xFFA04848;
 
     private Marker() { }
 
@@ -25,6 +23,7 @@ final class Marker {
         int line = 0; // Freunde in anderen Welten stehen oben untereinander
         for (var entry : FreundWaypoint.SEEN.entrySet()) {
             if (FreundWaypoint.config.match(entry.getKey()) == null) continue; // inzwischen ausgetragen
+            if (FreundWaypoint.config.style(entry.getKey()).mode == Config.Mode.GLOW) continue;
             if (!draw(context, client, counter, entry.getKey(), entry.getValue(), line)) line++;
         }
     }
@@ -38,7 +37,7 @@ final class Marker {
         if (!w.world().equals(FreundWaypoint.world(client))) {
             String text = name + " ist in " + w.world().replace("minecraft:", "")
                     + ": " + w.x() + " " + w.y() + " " + w.z();
-            label(context, client, text, width / 2, 26 + line * 12);
+            label(context, client, text, width / 2, 26 + line * 12, 1.0f);
             return false;
         }
 
@@ -58,7 +57,9 @@ final class Marker {
         double dx = v.x / depth * scale, dy = -v.y / depth * scale;
 
         // außerhalb des Bildes oder hinter dir: an den Rand schieben
-        double maxX = width / 2.0 - EDGE, maxY = height / 2.0 - EDGE;
+        float size = FreundWaypoint.config.size / 100.0f;
+        double edge = Math.min(EDGE * Math.max(1.0f, size), height / 4.0);
+        double maxX = width / 2.0 - edge, maxY = height / 2.0 - edge;
         double over = Math.max(Math.abs(dx) / maxX, Math.abs(dy) / maxY);
         if (v.z >= 0 && over < 1) {
             if (over < 0.001) { dy = maxY; over = 1; }
@@ -71,24 +72,35 @@ final class Marker {
         int x = (int) Math.round(width / 2.0 + dx), y = (int) Math.round(height / 2.0 + dy);
 
         long age = (System.currentTimeMillis() - seen.time()) / 1000;
-        int color = age < 40 ? LIVE : OLD;
+        int rgb = FreundWaypoint.config.style(name).color.rgb;
+        int color = 0xFF000000 | (age < 40 ? rgb : (rgb >> 1) & 0x7F7F7F); // alte Position: dunkler
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(x, y);
+        context.getMatrices().scale(size, size);
         for (int i = 0; i <= 5; i++) { // Raute
-            context.fill(x - i, y - 6 + i, x + i + 1, y - 5 + i, 0xFF000000);
-            context.fill(x - i, y + 5 - i, x + i + 1, y + 6 - i, 0xFF000000);
+            context.fill(-i, -6 + i, i + 1, -5 + i, 0xFF000000);
+            context.fill(-i, 5 - i, i + 1, 6 - i, 0xFF000000);
         }
         for (int i = 0; i <= 3; i++) {
-            context.fill(x - i, y - 4 + i, x + i + 1, y - 3 + i, color);
-            context.fill(x - i, y + 3 - i, x + i + 1, y + 4 - i, color);
+            context.fill(-i, -4 + i, i + 1, -3 + i, color);
+            context.fill(-i, 3 - i, i + 1, 4 - i, color);
         }
+        context.getMatrices().popMatrix();
+
         int distance = (int) Math.round(Math.sqrt(client.player.squaredDistanceTo(w.x() + 0.5, w.y(), w.z() + 0.5)));
-        label(context, client, name + " - " + distance + " m" + (friend != null ? "" : " (vor " + age + " s)"), x, y > 24 ? y - 17 : y + 9);
+        label(context, client, name + " - " + distance + " m" + (friend != null ? "" : " (vor " + age + " s)"), x, y > 24 * size ? Math.round(y - 17 * size) : Math.round(y + 9 * size), size);
         return true;
     }
 
-    private static void label(DrawContext context, MinecraftClient client, String text, int x, int y) {
+    private static void label(DrawContext context, MinecraftClient client, String text, int x, int y, float size) {
         int w = client.textRenderer.getWidth(text);
-        int left = Math.max(2, Math.min(x - w / 2, context.getScaledWindowWidth() - w - 2));
-        context.fill(left - 2, y - 1, left + w + 1, y + 9, 0x90000000);
-        context.drawTextWithShadow(client.textRenderer, text, left, y, 0xFFFFFFFF);
+        float left = Math.max(2, Math.min(x - w * size / 2, context.getScaledWindowWidth() - w * size - 2));
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(left, y);
+        context.getMatrices().scale(size, size);
+        context.fill(-2, -1, w + 1, 9, 0x90000000);
+        context.drawTextWithShadow(client.textRenderer, text, 0, 0, 0xFFFFFFFF);
+        context.getMatrices().popMatrix();
     }
 }

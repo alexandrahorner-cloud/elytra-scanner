@@ -69,8 +69,31 @@ public class WaypointTest implements FabricClientGameTest {
             });
             context.waitTicks(15);
             check(context.computeOnClient(c -> c.hasOutline(c.world.getEntityById(9000)) && !c.hasOutline(c.world.getEntityById(9001)) && c.hasOutline(c.world.getEntityById(9002)) && FreundWaypoint.config.friends.size() == 2
-                    && c.world.getEntityById(9000).getTeamColorValue() == 0xFF2020), "beide Freunde leuchten rot, Gegner nicht");
+                    && c.world.getEntityById(9000).getTeamColorValue() == 0xFFFFFF), "beide Freunde leuchten weiss, Gegner nicht");
             context.takeScreenshot("leuchtet");
+            context.getInput().pressKey(45);
+            context.waitTicks(3);
+            context.getInput().typeChars("Dritter3");
+            context.clickScreenButton("Hinzufügen");
+            context.waitTicks(3);
+            check(context.computeOnClient(c -> FreundWaypoint.config.friends.toString().equals("[Kumpel1, Stormy2, Dritter3]")), "Name im Menue eintragen");
+            context.runOnClient(c -> {
+                FreundWaypoint.config.style("Kumpel1").mode = de.freundwaypoint.Config.Mode.GLOW;
+                FreundWaypoint.config.style("Kumpel1").color = de.freundwaypoint.Config.Color.BLUE;
+                FreundWaypoint.config.style("Stormy2").mode = de.freundwaypoint.Config.Mode.WAYPOINT;
+                FreundWaypoint.config.size = 200;
+                c.currentScreen.close();
+            });
+            context.getInput().pressKey(45);
+            context.waitTicks(3);
+            context.takeScreenshot("menu_neu");
+            context.runOnClient(c -> c.currentScreen.close());
+            context.waitTicks(3);
+            context.takeScreenshot("arten");
+            check(context.computeOnClient(c -> c.hasOutline(c.world.getEntityById(9000)) && c.world.getEntityById(9000).getTeamColorValue() == 0x3C7BFF
+                    && !c.hasOutline(c.world.getEntityById(9002))), "Leuchten blau und nur Waypoint");
+            check(context.computeOnClient(c -> { var l = de.freundwaypoint.Config.load(); return l.size == 200 && l.style("Kumpel1").color == de.freundwaypoint.Config.Color.BLUE; }), "Aussehen gespeichert");
+            context.runOnClient(c -> { FreundWaypoint.config.style("Kumpel1").mode = de.freundwaypoint.Config.Mode.BOTH; });
             context.runOnClient(c -> c.world.getEntityById(9000).refreshPositionAndAngles(3, 3, 25, 0, 0));
             context.waitTicks(3);
             context.takeScreenshot("gelaufen");

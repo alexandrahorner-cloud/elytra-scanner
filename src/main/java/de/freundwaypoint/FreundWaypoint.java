@@ -23,7 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Lässt die eingetragenen Freunde rot leuchten und zeigt Markierungen, die live mitlaufen. */
+/** Lässt die eingetragenen Freunde leuchten und zeigt Markierungen, die live mitlaufen. */
 public final class FreundWaypoint implements ClientModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger("FreundWaypoint");
     private static final int KEY_0 = 48;
@@ -96,8 +96,13 @@ public final class FreundWaypoint implements ClientModInitializer {
         return friendName(entity) != null;
     }
 
+    public static boolean isGlowing(Entity entity) {
+        String name = friendName(entity);
+        return name != null && config.style(name).mode != Config.Mode.WAYPOINT;
+    }
+
     /** Eingetragener Name dieses Spielers oder null. */
-    private static String friendName(Entity entity) {
+    public static String friendName(Entity entity) {
         if (config == null || !(entity instanceof PlayerEntity player)
                 || entity == MinecraftClient.getInstance().player) return null;
         String name = config.match(player.getGameProfile().name());
@@ -201,7 +206,7 @@ public final class FreundWaypoint implements ClientModInitializer {
             }
             return true;
         }
-        if (!SEEN.containsKey(name)) info(client, "§c" + name + " ist jetzt markiert");
+        if (!SEEN.containsKey(name)) info(client, name + " ist jetzt markiert");
         SEEN.put(name, new Seen(waypoint, System.currentTimeMillis()));
         return true;
     }

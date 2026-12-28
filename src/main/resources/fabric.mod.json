@@ -3,7 +3,7 @@
   "id": "freundwaypoint",
   "version": "${version}",
   "name": "Freund-Waypoint",
-  "description": "Dein Freund leuchtet rot und hat eine Markierung, die live mitläuft. ß: Menü.",
+  "description": "Freunde leuchten oder haben einen Waypoint, der live mitläuft. ß: Menü.",
   "environment": "client",
   "entrypoints": { "client": ["de.freundwaypoint.FreundWaypoint"] },
   "mixins": ["freundwaypoint.mixins.json"],
