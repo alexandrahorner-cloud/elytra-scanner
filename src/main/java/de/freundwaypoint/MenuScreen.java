@@ -330,7 +330,7 @@ public final class MenuScreen extends Screen {
         else Ui.round(c, x, y, fw, 18, 6, FIELD);
         String shown = value;
         while (!shown.isEmpty() && Ui.width(shown, Ui.Face.BODY) > fw - 14) shown = shown.substring(1);
-        if (value.isEmpty()) Ui.text(c, hint, x + 6, y + 9, Ui.Face.BODY, 0xFF7C7C82);
+        if (value.isEmpty()) Ui.text(c, hint, x + 6, y + 9, Ui.Face.BODY, 0xFFA0A0A6);
         else Ui.text(c, shown, x + 6, y + 9, Ui.Face.BODY, Ui.TEXT);
         if (active && System.currentTimeMillis() / 500 % 2 == 0) {
             Ui.rect(c, x + 6 + (shown.isEmpty() ? 0 : Ui.width(shown, Ui.Face.BODY)), y + 4, 1, 10, Ui.BLUE);

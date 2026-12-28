@@ -16,7 +16,7 @@ import java.util.Map;
 /** Zeichnet glatte runde Formen und glatte Schrift in echten Bildschirm-Pixeln statt im Minecraft-Raster. */
 final class Ui {
     static final int BLUE = 0xFF0A84FF, GREEN = 0xFF30D158, RED = 0xFFFF453A;
-    static final int TEXT = 0xFFFFFFFF, GRAY = 0xFF98989F;
+    static final int TEXT = 0xFFFFFFFF, GRAY = 0xFFA8A8AE;
 
     enum Face {
         BODY("body", 6.5), BOLD("bold", 6.5), SMALL("small", 5.4), TITLE("title", 9.1);
@@ -88,7 +88,12 @@ final class Ui {
     }
 
     static void dot(DrawContext c, double cx, double cy, double r, int color) {
-        round(c, cx - r, cy - r, r * 2, r * 2, r, color);
+        // ein Stück statt vier, sonst bleibt bei ungeraden Breiten eine Naht
+        int radius = Math.max(1, px(r)), d = radius * 2;
+        begin(c);
+        c.drawTexture(RenderPipelines.GUI_TEXTURED, circle(radius), (int) Math.round(cx * scale()) - radius,
+                (int) Math.round(cy * scale()) - radius, 0, 0, d, d, d, d, color);
+        end(c);
     }
 
     static void rect(DrawContext c, double x, double y, double w, double h, int color) {
