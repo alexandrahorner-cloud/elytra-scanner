@@ -1,5 +1,5 @@
-name: Freund-Waypoint bauen
-on: { push: { branches: [freund-waypoint] } }
+name: Queue Bot bauen
+on: { push: { branches: [queue-bot-3] } }
 permissions: { contents: write }
 jobs:
   test:

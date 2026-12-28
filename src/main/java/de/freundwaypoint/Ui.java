@@ -14,11 +14,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** Zeichnet glatte runde Formen und glatte Schrift in echten Bildschirm-Pixeln statt im Minecraft-Raster. */
-final class Ui {
-    static final int BLUE = 0xFF0A84FF, GREEN = 0xFF30D158, RED = 0xFFFF453A;
-    static final int TEXT = 0xFFFFFFFF, GRAY = 0xFFA8A8AE;
+public final class Ui {
+    public static final int BLUE = 0xFF0A84FF, GREEN = 0xFF30D158, RED = 0xFFFF453A;
+    public static final int TEXT = 0xFFFFFFFF, GRAY = 0xFFA8A8AE;
 
-    enum Face {
+    public enum Face {
         BODY("body", 6.5), BOLD("bold", 6.5), SMALL("small", 5.4), TITLE("title", 9.1);
 
         final String id;
@@ -38,7 +38,7 @@ final class Ui {
 
     private Ui() { }
 
-    static int scale() {
+    public static int scale() {
         return Math.max(1, MinecraftClient.getInstance().getWindow().getScaleFactor());
     }
 
@@ -65,7 +65,7 @@ final class Ui {
         });
     }
 
-    static void round(DrawContext c, double x, double y, double w, double h, double r, int color) {
+    public static void round(DrawContext c, double x, double y, double w, double h, double r, int color) {
         int x0 = px(x), y0 = px(y), x1 = px(x + w), y1 = px(y + h);
         int radius = Math.min(px(r), Math.min(x1 - x0, y1 - y0) / 2);
         begin(c);
@@ -87,7 +87,7 @@ final class Ui {
         end(c);
     }
 
-    static void dot(DrawContext c, double cx, double cy, double r, int color) {
+    public static void dot(DrawContext c, double cx, double cy, double r, int color) {
         // ein Stück statt vier, sonst bleibt bei ungeraden Breiten eine Naht
         int radius = Math.max(1, px(r)), d = radius * 2;
         begin(c);
@@ -96,25 +96,37 @@ final class Ui {
         end(c);
     }
 
-    static void rect(DrawContext c, double x, double y, double w, double h, int color) {
+    public static void rect(DrawContext c, double x, double y, double w, double h, int color) {
         begin(c);
         c.fill(px(x), px(y), px(x + w), px(y + h), color);
         end(c);
     }
 
     /** Dünne Trennlinie, genau ein Pixel hoch. */
-    static void line(DrawContext c, double x, double y, double w) {
+    public static void line(DrawContext c, double x, double y, double w) {
         begin(c);
         c.fill(px(x), px(y), px(x + w), px(y) + 1, 0x30FFFFFF);
         end(c);
     }
 
-    static void shadow(DrawContext c, double x, double y, double w, double h, double r) {
+    public static void shadow(DrawContext c, double x, double y, double w, double h, double r) {
         for (int i = 7; i >= 1; i--) round(c, x - i, y - i + 3, w + i * 2, h + i * 2, r + i, 0x0C000000);
     }
 
+    /** Dreieck nach rechts, wie die Play-Taste. */
+    public static void play(DrawContext c, double x, double cy, double w, double h, int color) {
+        int columns = Math.max(1, px(w));
+        double half = h * scale() / 2, mid = cy * scale();
+        begin(c);
+        for (int i = 0; i < columns; i++) {
+            double part = half * (1 - (i + 0.5) / columns);
+            c.fill(px(x) + i, (int) Math.round(mid - part), px(x) + i + 1, (int) Math.round(mid + part), color);
+        }
+        end(c);
+    }
+
     /** Spitze nach unten, für die Waypoint-Nadel. */
-    static void tip(DrawContext c, double cx, double y, double w, double h, int color) {
+    public static void tip(DrawContext c, double cx, double y, double w, double h, int color) {
         int rows = Math.max(1, px(h));
         double half = w * scale() / 2, mid = cx * scale();
         begin(c);
@@ -125,7 +137,7 @@ final class Ui {
         end(c);
     }
 
-    static void image(DrawContext c, String name, double x, double y, double w, double h, java.util.function.DoubleBinaryOperator color) {
+    public static void image(DrawContext c, String name, double x, double y, double w, double h, java.util.function.DoubleBinaryOperator color) {
         int pw = Math.max(1, px(x + w) - px(x)), ph = Math.max(1, px(y + h) - px(y));
         Identifier id = texture(name, pw, ph, (i, j) -> 0xFF000000 | (int) color.applyAsDouble((i + 0.5) / pw, (j + 0.5) / ph));
         begin(c);
@@ -139,16 +151,16 @@ final class Ui {
                 new StyleSpriteSource.Font(Identifier.of("freundwaypoint", face.id + "_" + detail))));
     }
 
-    static double width(String text, Face face) {
+    public static double width(String text, Face face) {
         return MinecraftClient.getInstance().textRenderer.getWidth(styled(text, face, 1));
     }
 
     /** Text links ab x, senkrecht mittig um cy. */
-    static void text(DrawContext c, String text, double x, double cy, Face face, int color) {
+    public static void text(DrawContext c, String text, double x, double cy, Face face, int color) {
         text(c, text, x, cy, face, color, 1);
     }
 
-    static void text(DrawContext c, String text, double x, double cy, Face face, int color, double size) {
+    public static void text(DrawContext c, String text, double x, double cy, Face face, int color, double size) {
         double top = cy + face.cap * size / 2 - 7 * size; // Grundlinie liegt bei 7
         double s = scale();
         c.getMatrices().pushMatrix();
@@ -158,11 +170,11 @@ final class Ui {
         c.getMatrices().popMatrix();
     }
 
-    static void centered(DrawContext c, String text, double cx, double cy, Face face, int color) {
+    public static void centered(DrawContext c, String text, double cx, double cy, Face face, int color) {
         text(c, text, cx - width(text, face) / 2, cy, face, color);
     }
 
-    static void right(DrawContext c, String text, double x, double cy, Face face, int color) {
+    public static void right(DrawContext c, String text, double x, double cy, Face face, int color) {
         text(c, text, x - width(text, face), cy, face, color);
     }
 
@@ -175,7 +187,7 @@ final class Ui {
         c.getMatrices().popMatrix();
     }
 
-    static int hsl(double hue, double sat, double light) {
+    public static int hsl(double hue, double sat, double light) {
         double c = (1 - Math.abs(2 * light - 1)) * sat, h = (hue % 360 + 360) % 360 / 60;
         double x = c * (1 - Math.abs(h % 2 - 1)), m = light - c / 2;
         double r = h < 1 || h >= 5 ? c : h < 2 || h >= 4 ? x : 0;
@@ -184,7 +196,7 @@ final class Ui {
         return (int) Math.round((r + m) * 255) << 16 | (int) Math.round((g + m) * 255) << 8 | (int) Math.round((b + m) * 255);
     }
 
-    static boolean bright(int rgb) {
+    public static boolean bright(int rgb) {
         return (rgb >> 16 & 255) * 0.299 + (rgb >> 8 & 255) * 0.587 + (rgb & 255) * 0.114 > 160;
     }
 }

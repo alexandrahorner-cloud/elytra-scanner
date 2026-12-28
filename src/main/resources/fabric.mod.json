@@ -1,11 +1,27 @@
 {
   "schemaVersion": 1,
-  "id": "freundwaypoint",
+  "id": "elytrascanner",
   "version": "${version}",
-  "name": "Freund-Waypoint",
-  "description": "Freunde leuchten oder haben einen Waypoint, der live mitläuft. ß: Menü.",
+  "name": "Queue Bot",
+  "description": "U: Queue Bot. ß: Freunde und Waypoints. 0: eigene Position zeigen.",
   "environment": "client",
-  "entrypoints": { "client": ["de.freundwaypoint.FreundWaypoint"] },
-  "mixins": ["freundwaypoint.mixins.json"],
-  "depends": { "fabricloader": ">=0.18.1", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
+  "entrypoints": {
+    "client": [
+      "de.elytrascanner.ElytraScannerClient",
+      "de.freundwaypoint.FreundWaypoint"
+    ]
+  },
+  "mixins": [
+    "elytrascanner.mixins.json",
+    "freundwaypoint.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "breaks": {
+    "freundwaypoint": "*"
+  }
 }

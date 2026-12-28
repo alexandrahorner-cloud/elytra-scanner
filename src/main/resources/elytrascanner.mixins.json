@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "de.elytrascanner.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ChunkRenderingDataPreparerMixin",
+    "FogRendererMixin",
+    "GameRendererMixin",
+    "OtherClientPlayerEntityMixin",
+    "RenderableChunksMixin",
+    "SodiumOcclusionCullerMixin",
+    "SodiumTraversableTreeMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}
