@@ -15,7 +15,7 @@ jobs:
           V=$(curl -sG https://api.modrinth.com/v2/project/sodium/version --data-urlencode 'loaders=["fabric"]' --data-urlencode 'game_versions=["1.21.11"]' | jq -r '[.[]|select(.version_number|test("0.8.2-|0.8.2$"))][0].id')
           echo "sodium $V" > /tmp/out/info.txt
           F=$(curl -s https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml | grep -oE '0\.140\.[0-9]+\+1\.21\.11' | sort -V | tail -1); echo "api $F" >> /tmp/out/info.txt
-          for m in mit ohne nurschrift; do
+          for m in mit ohne; do
             git checkout -q -- src/main; export -n OHNE; unset OHNE
             [ $m = ohne ] && export OHNE=1 && rm -r src/main/resources/assets/freundwaypoint/font && sed -i 's/"client": \["de.elytra.*/"client": []/; /"de.elytrascanner.ElytraScannerClient"/d; /"de.freundwaypoint.FreundWaypoint"/d; s/"elytrascanner.mixins.json",//; s/"freundwaypoint.mixins.json"//' src/main/resources/fabric.mod.json
             [ $m = nurschrift ] && export OHNE=1 && sed -i '/"de.elytrascanner.ElytraScannerClient"/d; /"de.freundwaypoint.FreundWaypoint"/d; s/"elytrascanner.mixins.json",//; s/"freundwaypoint.mixins.json"//' src/main/resources/fabric.mod.json

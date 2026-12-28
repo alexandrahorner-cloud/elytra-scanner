@@ -219,6 +219,13 @@ final class QueuePages {
         }
 
         @Override
+        public void closed() { // die Liste aller Items nicht im Speicher behalten
+            all.clear();
+            shown.clear();
+            filtered = null;
+        }
+
+        @Override
         public void scroll(double amount) {
             scroll -= amount * CELL;
         }
@@ -272,6 +279,7 @@ final class QueuePages {
     private static final class Sight extends Base {
         private static final String[] LABELS = {"Render-Distanz", "Entfernung für Spieler", "Distant Horizons"};
         private final String[] values = new String[3];
+        private boolean saved;
 
         Sight() {
             super("view", "Sicht", 0xFF64D2FF);
@@ -307,11 +315,36 @@ final class QueuePages {
                 if (i > 0) Ui.line(c, x + 10, y + ROW * i, inner - 10);
                 ui.row(c, "view" + i, x, y + ROW * i, inner, LABELS[i], values[i], () -> read(kind, true));
             }
-            Ui.text(c, "Klick auf eine Zeile, um den Wert zu wechseln.", x + 3, y + ROW * 3 + 11, Ui.Face.SMALL, Ui.GRAY);
+            y += ROW * 3 + 9;
+            Runtime vm = Runtime.getRuntime();
+            double max = vm.maxMemory() / 1073741824.0, used = (vm.totalMemory() - vm.freeMemory()) / 1073741824.0;
+            Ui.round(c, x, y, inner, 30, 8, MenuScreen.CARD);
+            Ui.text(c, "RAM", x + 10, y + 11, Ui.Face.BODY, Ui.TEXT);
+            Ui.text(c, String.format(Locale.GERMANY, "%.1f von %.1f GB", used, max), x + 36, y + 11, Ui.Face.SMALL, Ui.GRAY);
+            double part = Math.clamp(used / max, 0.0, 1.0), bar = inner - 104;
+            Ui.round(c, x + 10, y + 21, bar, 3, 1.5, 0x33FFFFFF);
+            Ui.round(c, x + 10, y + 21, Math.max(3, bar * part), 3, 1.5, part > 0.85 ? Ui.RED : part > 0.65 ? 0xFFFF9F0A : Ui.GREEN);
+            ui.button(c, "save-ram", x + inner - 86, y + 6, 78, 18, saved ? "Erledigt" : "RAM sparen", Ui.BLUE, Ui.TEXT, this::saveMemory);
+        }
+
+        /** Weniger Chunks laden; nur diese Einstellungen brauchen wirklich viel Speicher. */
+        private void saveMemory() {
+            var options = MinecraftClient.getInstance().options;
+            if (options.getViewDistance().getValue() > 8) options.getViewDistance().setValue(8);
+            if (options.getSimulationDistance().getValue() > 6) options.getSimulationDistance().setValue(6);
+            options.write();
+            // Distant Horizons auf den kleinsten Wert stellen, falls es installiert ist
+            for (int i = 0; i < 6 && !View.change(2, false).contains(" 64 "); i++) {
+                if (View.change(2, true).indexOf(": ") < 0) break;
+            }
+            for (int i = 0; i < 3; i++) read(i, false);
+            System.gc();
+            saved = true;
         }
 
         @Override
         public void closed() {
+            saved = false;
             java.util.Arrays.fill(values, null); // kann in den Minecraft-Optionen geändert werden
         }
     }

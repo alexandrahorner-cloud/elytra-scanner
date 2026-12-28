@@ -34,7 +34,14 @@ public final class Ui {
         int argb(int x, int y);
     }
 
+    /** Fertiger Text mit Breite, damit nicht in jedem Bild alles neu erzeugt wird. */
+    private record Label(Text text, double width) { }
+
+    private record LabelKey(String text, Face face, int detail) { }
+
+    private static final int MAX_LABELS = 300;
     private static final Map<String, Identifier> TEXTURES = new HashMap<>();
+    private static final Map<LabelKey, Label> LABELS = new HashMap<>();
 
     private Ui() { }
 
@@ -145,14 +152,31 @@ public final class Ui {
         end(c);
     }
 
-    private static Text styled(String text, Face face, double size) {
-        int detail = Math.clamp(Math.round(scale() * size), 1, 8);
-        return Text.literal(text).setStyle(Style.EMPTY.withFont(
-                new StyleSpriteSource.Font(Identifier.of("freundwaypoint", face.id + "_" + detail))));
+    /** Gibt Texturen und Texte wieder frei; was noch gebraucht wird, entsteht von selbst neu. */
+    static void free() {
+        var manager = MinecraftClient.getInstance().getTextureManager();
+        TEXTURES.values().forEach(manager::destroyTexture);
+        TEXTURES.clear();
+        LABELS.clear();
+    }
+
+    private static Label label(String text, Face face, double size) {
+        int detail = Math.clamp(Math.round(scale() * size), 1, 6);
+        if (detail == 5) detail = 6; // Schriften gibt es in 1, 2, 3, 4 und 6
+        LabelKey key = new LabelKey(text, face, detail);
+        Label label = LABELS.get(key);
+        if (label == null) {
+            if (LABELS.size() >= MAX_LABELS) LABELS.clear();
+            Text styled = Text.literal(text).setStyle(Style.EMPTY.withFont(
+                    new StyleSpriteSource.Font(Identifier.of("freundwaypoint", face.id + "_" + detail))));
+            label = new Label(styled, MinecraftClient.getInstance().textRenderer.getWidth(styled));
+            LABELS.put(key, label);
+        }
+        return label;
     }
 
     public static double width(String text, Face face) {
-        return MinecraftClient.getInstance().textRenderer.getWidth(styled(text, face, 1));
+        return label(text, face, 1).width;
     }
 
     /** Text links ab x, senkrecht mittig um cy. */
@@ -166,7 +190,7 @@ public final class Ui {
         c.getMatrices().pushMatrix();
         c.getMatrices().translate((float) (Math.round(x * s) / s), (float) (Math.round(top * s) / s));
         c.getMatrices().scale((float) size, (float) size);
-        c.drawText(MinecraftClient.getInstance().textRenderer, styled(text, face, size), 0, 0, color, false);
+        c.drawText(MinecraftClient.getInstance().textRenderer, label(text, face, size).text, 0, 0, color, false);
         c.getMatrices().popMatrix();
     }
 
