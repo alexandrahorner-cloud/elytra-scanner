@@ -25,4 +25,7 @@ jobs:
           cp build/libs/*.jar /tmp/out/; cd /tmp/out; git init -q -b weitsicht-test-ergebnis
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git add .; git commit -qm Ergebnis
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" weitsicht-test-ergebnis
+          for n in 1 2 3 4; do
+            git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" weitsicht-test-ergebnis && exit 0
+            sleep 15
+          done; exit 1
