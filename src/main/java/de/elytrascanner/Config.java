@@ -6,29 +6,52 @@ import net.fabricmc.loader.api.FabricLoader;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
-/** Liegt nach dem ersten Start unter .minecraft/config/elytrascanner.json */
+/** Liegt nach dem ersten Start unter .minecraft/config/queuebot.json */
 public final class Config {
     public String queueCommand = "rtpqueue";          // ohne "/"
-    public String queueChoice = "overworld";         // Auswahl im rtpqueue-Fenster
-    public String invseeCommand = "invsee ing %s";    // %s = Spielername
+    public String queueChoice = "normalen";          // Auswahl im rtpqueue-Fenster
+    public String invseeCommand = "invsee %s";        // %s = Spielername
     public String messageFilter = "(?i)(rtp|queue|teleport|match)";
-    public String nameRegex = "";                     // optional, Gruppe 1 = Name
+    public String nameRegex = "(?i)\\b(?:ing|ign)\\b\\W+(\\.?[A-Za-z0-9_]{3,16})";
+    // optional, Gruppe 1 = Name
     public int minCommandDelayTicks = 10;             // 20 Ticks = 1 Sekunde
     public int nameTimeoutTicks = 600;                // max. Warten in der Queue
     public int inventoryTimeoutTicks = 30;
     public int settleTicks = 2;                       // Wartezeit nach Inventar-Empfang
     public boolean logMessages = true;                // Servermeldungen ins Log schreiben
 
+    // Einstellungen aus dem Menü (Taste U)
+    public Set<String> requiredItems = new LinkedHashSet<>(List.of("minecraft:elytra"));
+    public boolean queueTwice = false;               // /rtpqueue zweimal senden
+    public boolean viewEnabled = false;
+    public int viewChunks = 32;                      // 10 bis 100
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+    private static Path path() {
+        return FabricLoader.getInstance().getConfigDir().resolve("queuebot.json");
+    }
+
+    public void save() {
+        try {
+            Files.writeString(path(), GSON.toJson(this));
+        } catch (Exception e) {
+            ElytraScannerClient.LOGGER.error("Config konnte nicht gespeichert werden", e);
+        }
+    }
+
     public static Config load() {
-        Gson gson = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-        Path file = FabricLoader.getInstance().getConfigDir().resolve("elytrascanner.json");
+        Path file = path();
         try {
             if (Files.exists(file)) {
-                Config loaded = gson.fromJson(Files.readString(file), Config.class);
+                Config loaded = GSON.fromJson(Files.readString(file), Config.class);
                 if (loaded != null) return loaded;
             } else {
-                Files.writeString(file, gson.toJson(new Config()));
+                new Config().save();
             }
         } catch (Exception e) {
             ElytraScannerClient.LOGGER.error("Config fehlerhaft, nutze Standardwerte", e);

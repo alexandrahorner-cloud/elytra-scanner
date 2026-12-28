@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.screen.slot.SlotActionType;
@@ -14,6 +15,8 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -36,6 +39,7 @@ final class Scanner {
     private int settled;
     private int failures;
     private boolean choiceClicked;
+    private boolean secondQueue;
 
     Scanner(Config config) {
         this.config = config;
@@ -47,11 +51,14 @@ final class Scanner {
         return state != State.IDLE;
     }
 
-    void toggle(MinecraftClient client) {
-        if (isRunning()) {
-            stop(client, "Gestoppt");
-        } else if (client.player != null) {
+    void start(MinecraftClient client) {
+        if (!isRunning() && client.player != null) {
+            if (config.requiredItems.isEmpty()) {
+                info(client, "Wähle zuerst mindestens ein Item");
+                return;
+            }
             failures = 0;
+            secondQueue = false;
             setState(State.SEND_QUEUE);
             info(client, "Gestartet");
         }
@@ -74,6 +81,11 @@ final class Scanner {
         switch (state) {
             case SEND_QUEUE -> {
                 if (send(client, config.queueCommand)) {
+                    if (secondQueue) { // erstes von zwei /rtpqueue
+                        secondQueue = false;
+                        break;
+                    }
+                    if (client.currentScreen instanceof HandledScreen<?>) client.player.closeHandledScreen();
                     choiceClicked = false;
                     settled = 0;
                     setState(State.WAIT_NAME);
@@ -184,9 +196,10 @@ final class Scanner {
             // revision > 0: Der Server hat den Inhalt geschickt
             if (handler.getRevision() > 0 && ++settled > config.settleTicks) {
                 failures = 0;
-                if (hasElytra(client, handler)) {
+                if (hasItems(client, handler)) {
                     client.player.playSound(SoundEvents.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
-                    stop(client, "Elytra gefunden bei " + target); // Fenster bleibt offen
+                    client.player.closeHandledScreen(); // damit du sofort kämpfen kannst
+                    stop(client, target + " hat alle Items - du bist dran");
                 } else {
                     next(client);
                 }
@@ -203,18 +216,20 @@ final class Scanner {
         }
     }
 
-    private boolean hasElytra(MinecraftClient client, ScreenHandler handler) {
+    private boolean hasItems(MinecraftClient client, ScreenHandler handler) {
+        Set<String> missing = new HashSet<>(config.requiredItems);
         for (Slot slot : handler.slots) {
             // Dein eigenes Inventar unten im Fenster ignorieren
-            if (slot.inventory == client.player.getInventory()) continue;
-            if (slot.getStack().isOf(Items.ELYTRA)) return true;
+            if (slot.inventory == client.player.getInventory() || slot.getStack().isEmpty()) continue;
+            missing.remove(Registries.ITEM.getId(slot.getStack().getItem()).toString());
         }
-        return false;
+        return missing.isEmpty();
     }
 
     private void next(MinecraftClient client) {
         if (client.currentScreen instanceof HandledScreen<?>) client.player.closeHandledScreen();
         target = null;
+        secondQueue = config.queueTwice;
         setState(State.SEND_QUEUE);
     }
 
@@ -235,6 +250,6 @@ final class Scanner {
     }
 
     private void info(MinecraftClient client, String text) {
-        if (client.player != null) client.player.sendMessage(Text.literal("[ElytraScanner] " + text), false);
+        if (client.player != null) client.player.sendMessage(Text.literal("[QueueBot] " + text), false);
     }
 }

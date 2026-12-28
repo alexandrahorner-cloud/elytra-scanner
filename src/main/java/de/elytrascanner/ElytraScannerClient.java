@@ -18,9 +18,13 @@ import org.slf4j.LoggerFactory;
 public final class ElytraScannerClient implements ClientModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger("ElytraScanner");
 
+    /** Auch vom Nebel-Mixin gelesen. */
+    public static Config config;
+
     @Override
     public void onInitializeClient() {
-        Scanner scanner = new Scanner(Config.load());
+        config = Config.load();
+        Scanner scanner = new Scanner(config);
 
         KeyBinding toggle = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.elytrascanner.toggle",
@@ -29,7 +33,10 @@ public final class ElytraScannerClient implements ClientModInitializer {
                 KeyBinding.Category.create(Identifier.of("elytrascanner", "main"))));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (toggle.wasPressed()) scanner.toggle(client);
+            while (toggle.wasPressed()) {
+                if (scanner.isRunning()) scanner.stop(client, "Gestoppt");
+                else if (client.currentScreen == null) client.setScreen(new MenuScreen(config, scanner));
+            }
             scanner.tick(client);
         });
 

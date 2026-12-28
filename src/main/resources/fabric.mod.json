@@ -2,8 +2,9 @@
   "schemaVersion": 1,
   "id": "elytrascanner",
   "version": "${version}",
-  "name": "Elytra Scanner",
-  "description": "U: /rtpqueue + /invsee, bis ein Spieler eine Elytra hat.",
+  "name": "Queue Bot",
+  "description": "U: Menu mit Queue Bot und Weitsicht.",
+  "mixins": ["elytrascanner.mixins.json"],
   "environment": "client",
   "entrypoints": { "client": ["de.elytrascanner.ElytraScannerClient"] },
   "depends": {

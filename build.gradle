@@ -4,7 +4,7 @@ plugins {
 
 version = project.mod_version
 group = 'de.elytrascanner'
-base { archivesName = 'elytra-scanner' }
+base { archivesName = 'queue-bot' }
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
