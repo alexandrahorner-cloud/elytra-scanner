@@ -1,5 +1,10 @@
 name: JAR bauen
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,3 +19,14 @@ jobs:
         with:
           name: elytra-scanner
           path: build/libs/*.jar
+      - name: JAR im Branch "jar" ablegen
+        run: |
+          mkdir /tmp/jar
+          cp build/libs/elytra-scanner-1.0.0.jar /tmp/jar/
+          cd /tmp/jar
+          git init -q -b jar
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add .
+          git commit -qm "Gebaute JAR"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" jar
